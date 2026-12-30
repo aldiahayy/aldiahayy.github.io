@@ -37,11 +37,12 @@ body {
   flex-wrap: wrap;
 }
 
+/* Kembalikan ukuran container & card seperti sebelumnya (tengah, max 860px) */
 .container {
-  max-width: 100%;
+  max-width: 860px;
   width: 100%;
-  margin: 0;
-  padding: 0 16px;
+  margin: 0 auto;
+  padding: 0;
 }
 
 .card {
@@ -63,7 +64,7 @@ body {
 .nav-right {
   order: 3;
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
 }
 
@@ -226,13 +227,7 @@ body {
   background-size: 24px 24px;
   color: var(--text-primary);
   min-height: 100vh;
-  padding: 28px 16px 48px;
   line-height: 1.4;
-}
-
-.container {
-  max-width: 860px;
-  margin: 0 auto;
 }
 
 /* =========================================
@@ -543,7 +538,6 @@ textarea:focus {
 .alert {
   margin-top: 16px;
   margin-bottom: 16px;
-  /* tambahkan baris ini */
   padding: 12px 14px;
   border: 3px solid var(--border-color);
   font-size: 20px;
@@ -745,5 +739,94 @@ textarea:focus {
   to {
     transform: translateX(120%);
     opacity: 0;
+  }
+}
+
+/* =========================================
+   FOLDER GROUP
+   ========================================= */
+.folder-group {
+  margin-bottom: 20px;
+}
+
+.folder-title {
+  font-family: "Press Start 2P", monospace;
+  font-size: 11px;
+  padding: 10px 12px;
+  background: var(--primary-soft);
+  border: 3px solid var(--border-color);
+  margin-bottom: 10px;
+  color: var(--text-primary);
+}
+
+/* =========================================
+   SERAGAMKAN UKURAN TOMBOL (DESKTOP)
+   ========================================= */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nav-right .btn-sm,
+.nav-right .btn-theme,
+.cam-actions .btn-sm {
+  font-family: "Press Start 2P", monospace;
+  font-size: 10px;
+  padding: 12px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-sizing: border-box;
+  border: 3px solid var(--border-color);
+  box-shadow: 4px 4px 0 var(--border-color);
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+/* =========================================
+   PERBAIKAN RESPONSIF HP (AGAR NAVBAR 1 BARIS)
+   ========================================= */
+@media (max-width: 720px) {
+  .navbar-inner {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .nav-right .btn-sm,
+  .nav-right .btn-theme {
+    font-size: 8px;
+    padding: 8px 10px;
+    box-shadow: 3px 3px 0 var(--border-color);
+  }
+
+  .btn-hamburger {
+    padding: 6px 10px;
+    font-size: 15px;
+    box-shadow: 3px 3px 0 var(--border-color);
+  }
+
+  .cam-actions .btn-sm {
+    font-size: 9px;
+    padding: 10px 12px;
   }
 }

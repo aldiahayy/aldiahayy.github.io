@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Materi - Portal Java</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- NAVBAR PIXEL -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <div class="brand">
+                <div class="brand-icon">🎓</div>
+                <span class="brand-title">Portal Java</span>
+            </div>
+
+            <div class="nav-right">
+                <button type="button" class="btn-theme" id="btnTheme" onclick="toggleTheme()">🌙 Dark</button>
+                <button type="button" class="btn-sm btn-dark" onclick="window.location.href='index.html#admin'">←
+                    Kembali</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <section class="card">
+            <div class="flex-between mb-12">
+                <div>
+                    <h2>✏️ Edit / Ganti Materi</h2>
+                    <p class="desc m-0">Perbarui judul, deskripsi, atau ganti file materi. Kode: <strong
+                            id="labelEditId">-</strong></p>
+                </div>
+            </div>
+
+            <div id="statusEditPage" class="alert hidden"></div>
+
+            <form onsubmit="simpanEditHalaman(event)">
+                <input type="hidden" id="editDocId">
+
+                <label for="editDocJudul">Judul Materi</label>
+                <input type="text" id="editDocJudul" required placeholder="Judul materi...">
+
+                <label for="editDocDesk">Deskripsi</label>
+                <textarea id="editDocDesk" rows="4" placeholder="Deskripsi singkat materi..."></textarea>
+
+                <label for="editDocFile">Ganti File Materi (Opsional)</label>
+                <div class="dropzone">
+                    <input type="file" id="editDocFile" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.rar,image/*"
+                        onchange="tampilkanNamaFileEdit(event)">
+                    <div class="dropzone-icon">📄</div>
+                    <div class="dropzone-text" id="labelFileEdit">Klik untuk memilih file pengganti</div>
+                    <div class="dropzone-sub">Biarkan kosong jika hanya ingin mengubah judul atau deskripsi.</div>
+                </div>
+
+                <div class="cam-actions" style="margin-top: 16px;">
+                    <button type="button" class="btn-sm btn-dark"
+                        onclick="window.location.href='index.html#admin'">Batal</button>
+                    <button type="submit" id="btnSimpanEditDoc" class="btn-sm btn-success">💾 Simpan Perubahan</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <!-- Wadah Notifikasi Toast Pixel -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="app.js"></script>
+    <script>
+        // Jalankan saat halaman edit.html dibuka
+        window.addEventListener("DOMContentLoaded", () => {
+            if (!isAdminLoggedIn()) {
+                window.location.href = "login/";
+                return;
+            }
+            muatDataUntukEdit();
+        });
+    </script>
+</body>
+
+</html>

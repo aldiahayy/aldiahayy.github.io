@@ -9,8 +9,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-
-    <div id="toastContainer" class="toast-container"></div>
 </head>
 
 <body>
@@ -148,18 +146,23 @@
             </div>
 
             <form onsubmit="kirimDokumenAdmin(event)">
-                <label for="docJudul">Judul Materi</label>
-                <input type="text" id="docJudul" required placeholder="Contoh: Modul 1 - Pengenalan Java">
+                <label for="docFolder">Nama Folder</label>
+                <input type="text" id="docFolder" list="listFolderAda" required
+                    placeholder="Contoh: Pertemuan 1 - Pengenalan Java">
+                <datalist id="listFolderAda"></datalist>
+
+                <label for="docJudul">Judul Materi (Opsional jika upload banyak file)</label>
+                <input type="text" id="docJudul" placeholder="Contoh: Modul 1 - Pengenalan Java">
 
                 <label for="docDesk">Deskripsi Singkat</label>
                 <textarea id="docDesk" rows="3" placeholder="Penjelasan singkat mengenai isi materi..."></textarea>
 
-                <label for="docFile">Pilih File Materi</label>
+                <label for="docFile">Pilih File Materi (Bisa lebih dari 1 file)</label>
                 <div class="dropzone">
-                    <input type="file" id="docFile" required onchange="tampilkanNamaFileDoc(event)">
+                    <input type="file" id="docFile" multiple required onchange="tampilkanNamaFileDoc(event)">
                     <div class="dropzone-icon">📄</div>
                     <div class="dropzone-text" id="labelFileDoc">Klik atau tarik file materi ke sini</div>
-                    <div class="dropzone-sub">PDF, PPTX, DOCX, atau Gambar</div>
+                    <div class="dropzone-sub">PDF, PPTX, DOCX, atau Gambar (bisa pilih banyak sekaligus)</div>
                 </div>
 
                 <button type="submit" id="btnUploadDoc" class="btn-success w-full">Upload Materi</button>
@@ -176,6 +179,10 @@
             <div id="daftarMateriAdmin" class="materi-list"></div>
         </section>
     </div>
+
+    <!-- Wadah Notifikasi Toast Pixel -->
+    <div id="toastContainer" class="toast-container"></div>
+
     <script src="app.js"></script>
 </body>
 

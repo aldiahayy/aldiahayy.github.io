@@ -6,6 +6,7 @@ let streamKamera = null;
 let hasilFotoKamera = null;
 let facingModeKamera = "environment";
 let statusAbsenSaatIni = "TUTUP";
+let daftarDokumenCache = [];
 
 // Helper panggil API Apps Script (pakai text/plain agar bebas error CORS)
 async function callApi(action, data = {}) {
@@ -136,9 +137,16 @@ function previewGambar(event) {
 }
 
 function tampilkanNamaFileDoc(event) {
-  const file = event.target.files[0];
+  const files = event.target.files;
   const label = document.getElementById("labelFileDoc");
-  if (label) label.textContent = file ? file.name : "Klik atau tarik file materi ke sini";
+  if (!label) return;
+  if (!files || files.length === 0) {
+    label.textContent = "Klik untuk memilih 1 atau beberapa file sekaligus";
+  } else if (files.length === 1) {
+    label.textContent = files[0].name;
+  } else {
+    label.textContent = `${files.length} file dipilih: ` + Array.from(files).map(f => f.name).join(", ");
+  }
 }
 
 function tampilkanAlert(idEl, sukses, pesan) {
@@ -397,32 +405,68 @@ async function muatDaftarDokumen() {
       return;
     }
 
-    wadahPeserta.innerHTML = res.data.map((d) => `
-      <div class="materi-item">
-        <div class="materi-info">
-          <h4>${d.judul}</h4>
-          <p>${d.deskripsi || "Tidak ada deskripsi."}</p>
-          <div class="materi-meta">Kode: ${d.idDokumen} &bull; ${new Date(d.tanggalUpload).toLocaleString("id-ID")}</div>
-        </div>
-        <div class="materi-actions">
-          <a href="${d.urlFile}" target="_blank" class="btn-link">Buka / Unduh</a>
-        </div>
+    // --- MULAI BAGIAN YANG DIUBAH ---
+    // Simpan cache untuk fitur Edit
+    daftarDokumenCache = res.data;
+    localStorage.setItem("cache_dokumen", JSON.stringify(res.data));
+
+    // Kelompokkan data berdasarkan nama folder
+    const perFolder = {};
+    res.data.forEach((d) => {
+      const f = d.folder || "Umum";
+      if (!perFolder[f]) perFolder[f] = [];
+      perFolder[f].push(d);
+    });
+
+    // Isi pilihan datalist folder di form Admin
+    const datalist = document.getElementById("listFolderAda");
+    if (datalist) {
+      datalist.innerHTML = Object.keys(perFolder)
+        .map((nama) => `<option value="${nama}">`)
+        .join("");
+    }
+
+    // Tampilan untuk Peserta (dikelompokkan per Folder)
+    wadahPeserta.innerHTML = Object.keys(perFolder).map((namaFolder) => `
+      <div class="folder-group mb-12">
+        <h3 class="folder-title">📁 ${namaFolder} (${perFolder[namaFolder].length})</h3>
+        ${perFolder[namaFolder].map((d) => `
+          <div class="materi-item">
+            <div class="materi-info">
+              <h4>${d.judul}</h4>
+              <p>${d.deskripsi || "Tidak ada deskripsi."}</p>
+              <div class="materi-meta">Kode: ${d.idDokumen} &bull; ${new Date(d.tanggalUpload).toLocaleString("id-ID")}</div>
+            </div>
+            <div class="materi-actions">
+              <a href="${d.urlFile}" target="_blank" class="btn-link">Buka / Unduh</a>
+            </div>
+          </div>
+        `).join("")}
       </div>
     `).join("");
 
-    wadahAdmin.innerHTML = res.data.map((d) => `
-      <div class="materi-item">
-        <div class="materi-info">
-          <h4>${d.judul}</h4>
-          <p>${d.deskripsi || "Tidak ada deskripsi."}</p>
-          <div class="materi-meta">Kode: ${d.idDokumen}</div>
-        </div>
-        <div class="materi-actions">
-          <a href="${d.urlFile}" target="_blank" class="btn-link">Buka</a>
-          <button type="button" class="btn-sm btn-danger" onclick="hapusDokumenAdmin('${d.idDokumen}')">Hapus</button>
-        </div>
+    // Tampilan untuk Admin (dikelompokkan per Folder + tombol Edit & Hapus)
+    wadahAdmin.innerHTML = Object.keys(perFolder).map((namaFolder) => `
+      <div class="folder-group mb-12">
+        <h3 class="folder-title">📁 ${namaFolder} (${perFolder[namaFolder].length})</h3>
+        ${perFolder[namaFolder].map((d) => `
+          <div class="materi-item">
+            <div class="materi-info">
+              <h4>${d.judul}</h4>
+              <p>${d.deskripsi || "Tidak ada deskripsi."}</p>
+              <div class="materi-meta">Kode: ${d.idDokumen}</div>
+            </div>
+            <div class="materi-actions">
+              <a href="${d.urlFile}" target="_blank" class="btn-link">Buka</a>
+              <button type="button" class="btn-sm btn-primary" onclick="bukaModalEdit('${d.idDokumen}')">Edit</button>
+              <button type="button" class="btn-sm btn-danger" onclick="hapusDokumenAdmin('${d.idDokumen}')">Hapus</button>
+            </div>
+          </div>
+        `).join("")}
       </div>
     `).join("");
+    // --- AKHIR BAGIAN YANG DIUBAH ---
+
   } catch (err) {
     wadahPeserta.innerHTML = `<p class="text-muted">Gagal memuat materi: ${err.message}</p>`;
     wadahAdmin.innerHTML = `<p class="text-muted">Gagal memuat materi: ${err.message}</p>`;
@@ -432,33 +476,44 @@ async function muatDaftarDokumen() {
 async function kirimDokumenAdmin(e) {
   e.preventDefault();
   const btn = document.getElementById("btnUploadDoc");
-  const judul = document.getElementById("docJudul").value.trim();
+  const folder = document.getElementById("docFolder").value.trim() || "Umum";
+  const judulInput = document.getElementById("docJudul").value.trim();
   const deskripsi = document.getElementById("docDesk").value.trim();
-  const file = document.getElementById("docFile").files[0];
+  const files = document.getElementById("docFile").files;
 
-  if (!file) return;
+  if (!files || files.length === 0) return;
 
   btn.disabled = true;
-  btn.textContent = "Mengupload Materi...";
+  let berhasil = 0;
 
   try {
-    const fileBase64 = await fileToBase64(file);
-    const res = await callApi("uploadDokumen", {
-      judul,
-      deskripsi,
-      fileName: file.name,
-      mimeType: file.type,
-      fileBase64
-    });
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      btn.textContent = `Mengupload (${i + 1}/${files.length}): ${file.name}...`;
 
-    tampilkanAlert("statusDoc", res.sukses, res.pesan);
-    if (res.sukses) {
-      e.target.reset();
-      const label = document.getElementById("labelFileDoc");
-      if (label) label.textContent = "Klik atau tarik file materi ke sini";
-      muatDaftarDokumen();
-      showToast(true, "Materi berhasil diupload!", "UPLOAD SUKSES");
+      const fileBase64 = await fileToBase64(file);
+      // Jika upload banyak file, otomatis pakai nama file jika judul tidak dikosongkan/beda
+      const judulFinal = files.length > 1
+        ? (judulInput ? `${judulInput} - ${file.name}` : file.name)
+        : (judulInput || file.name);
+
+      const res = await callApi("uploadDokumen", {
+        folder,
+        judul: judulFinal,
+        deskripsi,
+        fileName: file.name,
+        mimeType: file.type,
+        fileBase64
+      });
+
+      if (res.sukses) berhasil++;
     }
+
+    tampilkanAlert("statusDoc", true, `${berhasil} dari ${files.length} file berhasil diupload ke folder "${folder}"!`);
+    showToast(true, `${berhasil} file masuk ke folder "${folder}"`, "UPLOAD SUKSES");
+    e.target.reset();
+    tampilkanNamaFileDoc({ target: { files: [] } });
+    muatDaftarDokumen();
   } catch (err) {
     tampilkanAlert("statusDoc", false, "Gagal mengupload materi: " + err.message);
   } finally {
@@ -502,3 +557,93 @@ window.addEventListener("DOMContentLoaded", () => {
     }
   }, 7000);
 });
+
+// Arahkan tombol Edit ke halaman khusus edit.html
+function bukaModalEdit(idDokumen) {
+  window.location.href = `edit.html?id=${encodeURIComponent(idDokumen)}`;
+}
+
+function tampilkanNamaFileEdit(event) {
+  const file = event.target.files[0];
+  const label = document.getElementById("labelFileEdit");
+  if (label) {
+    label.textContent = file ? file.name : "Klik untuk memilih file pengganti";
+  }
+}
+
+// Muat data materi ke form di edit.html
+async function muatDataUntukEdit() {
+  const params = new URLSearchParams(window.location.search);
+  const idDokumen = params.get("id");
+  if (!idDokumen) {
+    tampilkanAlert("statusEditPage", false, "ID Materi tidak ditemukan di URL.");
+    return;
+  }
+
+  document.getElementById("editDocId").value = idDokumen;
+  document.getElementById("labelEditId").textContent = idDokumen;
+
+  // Cek dulu dari cache agar instan
+  let list = JSON.parse(localStorage.getItem("cache_dokumen") || "[]");
+  let doc = list.find((d) => String(d.idDokumen) === String(idDokumen));
+
+  // Jika belum ada di cache, ambil dari server
+  if (!doc) {
+    try {
+      const res = await callApi("getDokumen");
+      if (res.sukses && res.data) {
+        list = res.data;
+        localStorage.setItem("cache_dokumen", JSON.stringify(list));
+        doc = list.find((d) => String(d.idDokumen) === String(idDokumen));
+      }
+    } catch (err) {
+      tampilkanAlert("statusEditPage", false, "Gagal memuat data materi: " + err.message);
+      return;
+    }
+  }
+
+  if (!doc) {
+    tampilkanAlert("statusEditPage", false, "Data materi tidak ditemukan.");
+    return;
+  }
+
+  document.getElementById("editDocJudul").value = doc.judul || "";
+  document.getElementById("editDocDesk").value = doc.deskripsi || "";
+}
+
+// Simpan perubahan dari halaman edit.html
+async function simpanEditHalaman(e) {
+  e.preventDefault();
+  const btn = document.getElementById("btnSimpanEditDoc");
+  const idDokumen = document.getElementById("editDocId").value;
+  const judul = document.getElementById("editDocJudul").value.trim();
+  const deskripsi = document.getElementById("editDocDesk").value.trim();
+  const file = document.getElementById("editDocFile").files[0];
+
+  btn.disabled = true;
+  btn.textContent = "Menyimpan...";
+
+  try {
+    const payload = { idDokumen, judul, deskripsi };
+    if (file) {
+      payload.fileName = file.name;
+      payload.mimeType = file.type;
+      payload.fileBase64 = await fileToBase64(file);
+    }
+
+    const res = await callApi("editDokumen", payload);
+    if (res.sukses) {
+      showToast(true, res.pesan, "MATERI DIPERBARUI");
+      setTimeout(() => {
+        window.location.href = "index.html#admin";
+      }, 1000);
+    } else {
+      tampilkanAlert("statusEditPage", false, res.pesan);
+    }
+  } catch (err) {
+    tampilkanAlert("statusEditPage", false, "Gagal memperbarui materi: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "💾 Simpan Perubahan";
+  }
+}
