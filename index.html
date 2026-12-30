@@ -9,11 +9,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+    <div id="toastContainer" class="toast-container"></div>
 </head>
 
 <body>
-
-    <!-- NAVBAR PIXEL -->
     <!-- NAVBAR PIXEL -->
     <nav class="navbar">
         <div class="navbar-inner">
@@ -46,45 +46,65 @@
             <h2>Form Kehadiran Peserta</h2>
             <p class="desc">Lengkapi Nama, NIM, dan unggah foto bukti kehadiran Anda.</p>
 
-            <form onsubmit="kirimAbsensi(event)">
-                <div class="form-grid">
-                    <div>
-                        <label for="absenNama" class="m-0">Nama Lengkap</label>
-                        <input type="text" id="absenNama" required placeholder="Contoh: Jumrah" style="margin-top:6px;">
+            <div id="loadingAbsen" class="alert" style="background: var(--bg-subtle); color: var(--text-muted);">
+                ⏳ Memeriksa status absensi...
+            </div>
+
+            <div id="infoAbsenTutup" class="alert alert-err hidden">
+                🔒 Absensi saat ini sedang DITUTUP oleh Admin. Silakan tunggu hingga absensi dibuka.
+            </div>
+
+            <div id="formAbsensiWrap" class="hidden">
+                <form onsubmit="kirimAbsensi(event)">
+                    <div class="form-grid">
+                        <div>
+                            <label for="absenNama" class="m-0">Nama Lengkap</label>
+                            <input type="text" id="absenNama" required placeholder="Contoh: Jumrah"
+                                style="margin-top:6px;">
+                        </div>
+                        <div>
+                            <label for="absenNim" class="m-0">NIM</label>
+                            <input type="text" id="absenNim" required placeholder="Contoh: D0224043"
+                                style="margin-top:6px;">
+                        </div>
                     </div>
-                    <div>
-                        <label for="absenNim" class="m-0">NIM</label>
-                        <input type="text" id="absenNim" required placeholder="Contoh: D0224043"
-                            style="margin-top:6px;">
+
+                    <label>Bukti Kehadiran (Kamera / Upload)</label>
+                    <div class="cam-actions">
+                        <button type="button" class="btn-sm btn-dark" onclick="bukaKamera()">📷 Buka Kamera</button>
+                        <button type="button" class="btn-sm btn-primary"
+                            onclick="document.getElementById('absenFoto').click()">📁 Pilih File</button>
                     </div>
-                </div>
 
-                <label>Bukti Kehadiran (Kamera / Upload)</label>
-                <div class="cam-actions">
-                    <button type="button" class="btn-sm btn-dark" onclick="bukaKamera()">📷 Buka Kamera</button>
-                    <button type="button" class="btn-sm btn-primary"
-                        onclick="document.getElementById('absenFoto').click()">📁 Pilih File</button>
-                </div>
-
-                <!-- Area Live Kamera -->
-                <div id="wrapKamera" class="camera-box hidden">
-                    <video id="videoKamera" autoplay playsinline></video>
-                    <div class="cam-controls">
-                        <button type="button" class="btn-sm btn-success" onclick="jepretFoto()">📸 Ambil Foto</button>
-                        <button type="button" class="btn-sm btn-danger" onclick="tutupKamera()">✕ Tutup</button>
+                    <!-- Area Live Kamera -->
+                    <div id="wrapKamera" class="camera-box hidden">
+                        <video id="videoKamera" autoplay playsinline></video>
+                        <div class="cam-controls">
+                            <button type="button" class="btn-sm btn-success" onclick="jepretFoto()">📸 Ambil
+                                Foto</button>
+                            <button type="button" class="btn-sm btn-primary" onclick="balikKamera()">🔄
+                                Balik</button>
+                            <button type="button" class="btn-sm btn-danger" onclick="tutupKamera()">✕ Tutup</button>
+                        </div>
                     </div>
-                </div>
-                <canvas id="canvasKamera" class="hidden"></canvas>
+                    <canvas id="canvasKamera" class="hidden"></canvas>
 
-                <!-- Input File tersembunyi (tetap dipakai jika ingin upload dari galeri) -->
-                <input type="file" id="absenFoto" accept="image/*" class="hidden" onchange="previewGambar(event)">
+                    <!-- Input File tersembunyi (tetap dipakai jika ingin upload dari galeri) -->
+                    <input type="file" id="absenFoto" accept="image/*" class="hidden" onchange="previewGambar(event)">
 
-                <div id="wrapPreview" class="preview-box hidden">
-                    <img id="imgPreview" alt="Preview Bukti Absen">
-                </div>
+                    <div id="wrapPreview" class="preview-box hidden">
+                        <img id="imgPreview" alt="Preview Bukti Absen">
+                        <div class="preview-actions">
+                            <button type="button" class="btn-sm btn-primary" onclick="ambilUlangFoto()">🔄 Ambil
+                                Ulang</button>
+                            <button type="button" class="btn-sm btn-danger" onclick="hapusPreviewFoto()">🗑️
+                                Hapus</button>
+                        </div>
+                    </div>
 
-                <button type="submit" id="btnSubmitAbsen" class="btn-primary w-full">Kirim Absensi</button>
-            </form>
+                    <button type="submit" id="btnSubmitAbsen" class="btn-primary w-full">Kirim Absensi</button>
+                </form>
+            </div>
 
             <div id="statusAbsen" class="alert hidden"></div>
         </section>
@@ -111,6 +131,18 @@
                     <h2>Upload Materi Baru (Admin)</h2>
                     <p class="desc m-0">File tersimpan di Google Drive dan otomatis tampil di tab <strong>Lihat
                             Materi</strong>.</p>
+                </div>
+                <div class="materi-item mb-12" style="background: var(--primary-soft);">
+                    <div class="materi-info">
+                        <h4>Kontrol Status Absensi</h4>
+                        <p>Status saat ini: <strong id="labelStatusAbsenAdmin">Memuat...</strong></p>
+                    </div>
+                    <div class="materi-actions">
+                        <button type="button" id="btnToggleAbsen" class="btn-sm btn-success"
+                            onclick="toggleStatusAbsen()">
+                            🔓 Buka Absensi
+                        </button>
+                    </div>
                 </div>
                 <button type="button" class="btn-sm btn-danger" onclick="logoutAdmin()">Logout</button>
             </div>

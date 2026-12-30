@@ -27,14 +27,26 @@ body {
 
 /* Urutan tampilan di Desktop: Brand (kiri) - Links (tengah) - Right (kanan) */
 .navbar-inner {
-  max-width: 960px;
+  max-width: 100%;
+  padding: 12px 32px;
   margin: 0 auto;
-  padding: 12px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.container {
+  max-width: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0 16px;
+}
+
+.card {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .brand {
@@ -148,6 +160,14 @@ body {
   justify-content: center;
   gap: 10px;
   margin-top: 10px;
+}
+
+.preview-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
 }
 
 :root {
@@ -522,6 +542,8 @@ textarea:focus {
    ========================================= */
 .alert {
   margin-top: 16px;
+  margin-bottom: 16px;
+  /* tambahkan baris ini */
   padding: 12px 14px;
   border: 3px solid var(--border-color);
   font-size: 20px;
@@ -639,4 +661,89 @@ textarea:focus {
 .back-link:hover {
   color: var(--primary);
   text-decoration: underline;
+}
+
+/* =========================================
+   TOAST NOTIFICATION PIXEL
+   ========================================= */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 340px;
+  width: calc(100% - 32px);
+}
+
+.toast {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 3px solid var(--border-color);
+  box-shadow: 5px 5px 0 var(--border-color);
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  animation: toastMasuk 0.25s steps(4) forwards;
+}
+
+.toast.toast-ok {
+  border-left: 8px solid var(--success);
+}
+
+.toast.toast-err {
+  border-left: 8px solid var(--danger);
+}
+
+.toast-icon {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.toast-body {
+  flex: 1;
+}
+
+.toast-title {
+  font-family: "Press Start 2P", monospace;
+  font-size: 9.5px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.toast-msg {
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--text-secondary);
+}
+
+.toast.keluar {
+  animation: toastKeluar 0.2s steps(3) forwards;
+}
+
+@keyframes toastMasuk {
+  from {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes toastKeluar {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateX(120%);
+    opacity: 0;
+  }
 }

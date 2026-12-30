@@ -1,9 +1,11 @@
 // TEMPEL URL WEB APP APPS SCRIPT (/exec) ANDA DI SINI
 const API_URL = "https://script.google.com/macros/s/AKfycbxhyPqVchC4GOdYjEgdNazViKhnwhJQ1CL-zklr6sQypPeD3m7lNeFXE0T0AKqDf5HQ/exec";
 
-// Variabel global untuk kamera
+// Variabel global
 let streamKamera = null;
 let hasilFotoKamera = null;
+let facingModeKamera = "environment";
+let statusAbsenSaatIni = "TUTUP";
 
 // Helper panggil API Apps Script (pakai text/plain agar bebas error CORS)
 async function callApi(action, data = {}) {
@@ -114,7 +116,7 @@ function pindahTab(namaTab) {
 }
 
 // ==========================================
-// HELPER UI (ALERT & PREVIEW)
+// HELPER UI (ALERT, TOAST & PREVIEW)
 // ==========================================
 function previewGambar(event) {
   const file = event.target.files[0];
@@ -125,7 +127,7 @@ function previewGambar(event) {
     wrap.classList.add("hidden");
     return;
   }
-  hasilFotoKamera = null; // reset jika user memilih file dari galeri
+  hasilFotoKamera = null;
   img.src = URL.createObjectURL(file);
   wrap.classList.remove("hidden");
 
@@ -147,23 +149,54 @@ function tampilkanAlert(idEl, sukses, pesan) {
   el.classList.remove("hidden");
 }
 
+function showToast(sukses, pesan, judul = "") {
+  const container = document.getElementById("toastContainer");
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  toast.className = "toast " + (sukses ? "toast-ok" : "toast-err");
+  toast.innerHTML = `
+    <div class="toast-icon">${sukses ? "✅" : "⚠️"}</div>
+    <div class="toast-body">
+      <div class="toast-title">${judul || (sukses ? "BERHASIL" : "PERINGATAN")}</div>
+      <div class="toast-msg">${pesan}</div>
+    </div>
+  `;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add("keluar");
+    setTimeout(() => toast.remove(), 220);
+  }, 3000);
+}
+
 // ==========================================
-// KAMERA LIVE
+// KAMERA LIVE & KOMPRESI GAMBAR
 // ==========================================
 async function bukaKamera() {
   const wrap = document.getElementById("wrapKamera");
   const video = document.getElementById("videoKamera");
 
+  if (streamKamera) {
+    streamKamera.getTracks().forEach((track) => track.stop());
+    streamKamera = null;
+  }
+
   try {
     streamKamera = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" },
+      video: { facingMode: facingModeKamera },
       audio: false
     });
     video.srcObject = streamKamera;
     wrap.classList.remove("hidden");
   } catch (err) {
-    alert("Kamera tidak dapat diakses: " + err.message);
+    showToast(false, "Kamera tidak dapat diakses: " + err.message, "KAMERA");
   }
+}
+
+function balikKamera() {
+  facingModeKamera = facingModeKamera === "user" ? "environment" : "user";
+  bukaKamera();
 }
 
 function jepretFoto() {
@@ -172,11 +205,14 @@ function jepretFoto() {
   const imgPreview = document.getElementById("imgPreview");
   const wrapPreview = document.getElementById("wrapPreview");
 
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0);
+  const maxWidth = 800;
+  const scale = Math.min(1, maxWidth / video.videoWidth);
+  canvas.width = video.videoWidth * scale;
+  canvas.height = video.videoHeight * scale;
 
-  const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.6);
   hasilFotoKamera = {
     fileBase64: dataUrl.split(",")[1],
     mimeType: "image/jpeg",
@@ -198,6 +234,105 @@ function tutupKamera() {
   if (wrap) wrap.classList.add("hidden");
 }
 
+function ambilUlangFoto() {
+  hasilFotoKamera = null;
+  document.getElementById("absenFoto").value = "";
+  document.getElementById("wrapPreview").classList.add("hidden");
+  bukaKamera();
+}
+
+function hapusPreviewFoto() {
+  hasilFotoKamera = null;
+  document.getElementById("absenFoto").value = "";
+  document.getElementById("wrapPreview").classList.add("hidden");
+  const label = document.getElementById("labelFileAbsen");
+  if (label) label.textContent = "Klik atau tarik foto bukti ke sini";
+}
+
+function kompresGambar(file, maxWidth = 800, quality = 0.6) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, maxWidth / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", quality);
+      resolve({
+        fileName: "absen_" + Date.now() + ".jpg",
+        mimeType: "image/jpeg",
+        fileBase64: dataUrl.split(",")[1]
+      });
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ==========================================
+// STATUS BUKA / TUTUP ABSENSI (CACHE + AUTO-POLLING)
+// ==========================================
+function perbaruiUIAbsen(status) {
+  statusAbsenSaatIni = status;
+  localStorage.setItem("cache_status_absen", status);
+
+  const isBuka = status === "BUKA";
+  const loadingEl = document.getElementById("loadingAbsen");
+  const infoTutup = document.getElementById("infoAbsenTutup");
+  const formWrap = document.getElementById("formAbsensiWrap");
+  const labelAdmin = document.getElementById("labelStatusAbsenAdmin");
+  const btnToggle = document.getElementById("btnToggleAbsen");
+
+  if (loadingEl) loadingEl.classList.add("hidden");
+  if (infoTutup) infoTutup.classList.toggle("hidden", isBuka);
+  if (formWrap) formWrap.classList.toggle("hidden", !isBuka);
+
+  if (labelAdmin) {
+    labelAdmin.textContent = isBuka ? "DIBUKA ✅" : "DITUTUP 🔒";
+  }
+  if (btnToggle) {
+    btnToggle.textContent = isBuka ? "🔒 Tutup Absensi" : "🔓 Buka Absensi";
+    btnToggle.className = "btn-sm " + (isBuka ? "btn-danger" : "btn-success");
+  }
+}
+
+async function muatStatusAbsen() {
+  try {
+    const res = await callApi("getStatusAbsen");
+    if (res.sukses) {
+      perbaruiUIAbsen(res.status);
+    }
+  } catch (err) {
+    console.error("Gagal memuat status absensi:", err);
+  }
+}
+
+async function toggleStatusAbsen() {
+  const btn = document.getElementById("btnToggleAbsen");
+  const targetStatus = statusAbsenSaatIni === "BUKA" ? "TUTUP" : "BUKA";
+
+  btn.disabled = true;
+  btn.textContent = "Memproses...";
+
+  try {
+    const res = await callApi("setStatusAbsen", { status: targetStatus });
+    if (res.sukses) {
+      perbaruiUIAbsen(res.status);
+      showToast(true, res.pesan, res.status === "BUKA" ? "ABSENSI DIBUKA" : "ABSENSI DITUTUP");
+    } else {
+      showToast(false, res.pesan, "GAGAL");
+    }
+  } catch (err) {
+    showToast(false, "Terjadi kesalahan: " + err.message, "ERROR");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // ==========================================
 // FITUR 1: KIRIM ABSENSI + GAMBAR
 // ==========================================
@@ -213,11 +348,7 @@ async function kirimAbsensi(e) {
   if (hasilFotoKamera) {
     payloadFile = hasilFotoKamera;
   } else if (inputFile) {
-    payloadFile = {
-      fileName: inputFile.name,
-      mimeType: inputFile.type,
-      fileBase64: await fileToBase64(inputFile)
-    };
+    payloadFile = await kompresGambar(inputFile);
   } else {
     tampilkanAlert("statusAbsen", false, "Silakan ambil foto kamera atau pilih gambar terlebih dahulu!");
     return;
@@ -238,6 +369,7 @@ async function kirimAbsensi(e) {
       e.target.reset();
       hasilFotoKamera = null;
       document.getElementById("wrapPreview").classList.add("hidden");
+      showToast(true, "Absensi kamu berhasil tercatat!", "TERKIRIM");
     }
   } catch (err) {
     tampilkanAlert("statusAbsen", false, "Gagal terhubung ke server: " + err.message);
@@ -265,7 +397,6 @@ async function muatDaftarDokumen() {
       return;
     }
 
-    // Tampilan untuk Peserta
     wadahPeserta.innerHTML = res.data.map((d) => `
       <div class="materi-item">
         <div class="materi-info">
@@ -279,7 +410,6 @@ async function muatDaftarDokumen() {
       </div>
     `).join("");
 
-    // Tampilan untuk Admin (lengkap dengan tombol Hapus)
     wadahAdmin.innerHTML = res.data.map((d) => `
       <div class="materi-item">
         <div class="materi-info">
@@ -327,6 +457,7 @@ async function kirimDokumenAdmin(e) {
       const label = document.getElementById("labelFileDoc");
       if (label) label.textContent = "Klik atau tarik file materi ke sini";
       muatDaftarDokumen();
+      showToast(true, "Materi berhasil diupload!", "UPLOAD SUKSES");
     }
   } catch (err) {
     tampilkanAlert("statusDoc", false, "Gagal mengupload materi: " + err.message);
@@ -340,10 +471,10 @@ async function hapusDokumenAdmin(idDokumen) {
   if (!confirm(`Hapus materi ${idDokumen}?`)) return;
   try {
     const res = await callApi("hapusDokumen", { idDokumen });
-    alert(res.pesan);
+    showToast(res.sukses !== false, res.pesan, "HAPUS MATERI");
     muatDaftarDokumen();
   } catch (err) {
-    alert("Gagal menghapus materi: " + err.message);
+    showToast(false, "Gagal menghapus materi: " + err.message, "ERROR");
   }
 }
 
@@ -354,4 +485,20 @@ window.addEventListener("DOMContentLoaded", () => {
   const saved = localStorage.getItem("portal_theme") || "light";
   terapkanTema(saved);
   cekStatusAdmin();
+
+  // Tampilkan instan dari cache terakhir agar tidak kedip merah
+  const cacheStatus = localStorage.getItem("cache_status_absen");
+  if (cacheStatus) {
+    perbaruiUIAbsen(cacheStatus);
+  }
+
+  // Ambil status terbaru dari server
+  muatStatusAbsen();
+
+  // Auto-cek setiap 7 detik di latar belakang
+  setInterval(() => {
+    if (!document.hidden) {
+      muatStatusAbsen();
+    }
+  }, 7000);
 });
