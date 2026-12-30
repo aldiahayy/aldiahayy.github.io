@@ -1,0 +1,642 @@
+/* 1. Pastikan padding-top & margin body benar-benar 0 */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  padding: 0 16px 48px !important;
+  overflow-x: hidden;
+  /* Mencegah scroll horizontal di HP */
+}
+
+/* 2. Perbaikan Navbar agar rapat di atas & responsif */
+.navbar {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  margin: 0 -16px 26px;
+  /* Tarik penuh ke tepi kiri-kanan */
+  background: var(--bg-card);
+  border-bottom: 4px solid var(--border-color);
+  box-shadow: 0 4px 0 var(--border-color);
+}
+
+/* Urutan tampilan di Desktop: Brand (kiri) - Links (tengah) - Right (kanan) */
+.navbar-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  order: 1;
+}
+
+.nav-links {
+  order: 2;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.nav-right {
+  order: 3;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Tombol Hamburger (sembunyi di layar besar) */
+.btn-hamburger {
+  display: none;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 3px solid var(--border-color);
+  box-shadow: 3px 3px 0 var(--border-color);
+  padding: 7px 12px;
+  font-size: 16px;
+  line-height: 1;
+  margin-top: 0;
+  cursor: pointer;
+}
+
+.btn-hamburger:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--border-color);
+}
+
+/* Tampilan Layar Kecil (HP / Tablet) */
+@media (max-width: 720px) {
+  .navbar-inner {
+    padding: 10px 14px;
+  }
+
+  .nav-right {
+    order: 2;
+  }
+
+  .btn-hamburger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .navbar .btn-theme {
+    font-size: 9px;
+    padding: 8px 10px;
+  }
+
+  /* Sembunyikan menu tab secara default di HP */
+  .nav-links {
+    order: 3;
+    width: 100%;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    margin-top: 8px;
+    border-top: 3px dashed var(--border-color);
+  }
+
+  /* Tampilkan saat hamburger diklik */
+  .nav-links.open {
+    display: flex;
+  }
+
+  .navbar .tab {
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    font-size: 10px;
+  }
+}
+
+.cam-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.camera-box {
+  margin-top: 12px;
+  padding: 10px;
+  border: 3px solid var(--border-color);
+  background: var(--bg-subtle);
+  text-align: center;
+}
+
+.camera-box video {
+  width: 100%;
+  max-height: 320px;
+  background: #000;
+  border: 2px solid var(--border-color);
+  object-fit: cover;
+}
+
+.cam-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+:root {
+  /* Tema Terang (Retro Daylight) */
+  --bg-body: #e2e8d5;
+  --bg-pattern: rgba(15, 23, 42, 0.06);
+  --bg-card: #f8f9f0;
+  --bg-subtle: #e9eedb;
+  --bg-input: #ffffff;
+  --border-color: #1f2937;
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #4b5563;
+
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --success: #16a34a;
+  --success-hover: #15803d;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --dark: #334155;
+  --accent: #facc15;
+}
+
+[data-theme="dark"] {
+  /* Tema Gelap (Midnight Arcade) */
+  --bg-body: #0d1117;
+  --bg-pattern: rgba(255, 255, 255, 0.04);
+  --bg-card: #161b22;
+  --bg-subtle: #21262d;
+  --bg-input: #0d1117;
+  --border-color: #e6edf3;
+  --text-primary: #f0f6fc;
+  --text-secondary: #c9d1d9;
+  --text-muted: #8b949e;
+  --primary-soft: #1f2d4d;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border-radius: 0 !important;
+  /* Wajib tajam untuk tema pixel */
+}
+
+body {
+  font-family: "VT323", monospace;
+  font-size: 20px;
+  background-color: var(--bg-body);
+  /* Efek kotak-kotak pixel halus di background */
+  background-image:
+    linear-gradient(var(--bg-pattern) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-pattern) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--text-primary);
+  min-height: 100vh;
+  padding: 28px 16px 48px;
+  line-height: 1.4;
+}
+
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+/* =========================================
+   HEADER & BRAND
+   ========================================= */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-icon {
+  width: 50px;
+  height: 50px;
+  background: var(--accent);
+  color: #111827;
+  border: 3px solid var(--border-color);
+  box-shadow: 4px 4px 0 var(--border-color);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+h1,
+h2,
+h3,
+.tab,
+button {
+  font-family: "Press Start 2P", monospace;
+}
+
+h1 {
+  font-size: 17px;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+h2 {
+  font-size: 14px;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+h3 {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.subtitle,
+.desc {
+  font-size: 19px;
+  color: var(--text-muted);
+}
+
+.desc {
+  margin-bottom: 18px;
+}
+
+/* =========================================
+   TOMBOL PIXEL ARCADE
+   ========================================= */
+button {
+  font-size: 11px;
+  padding: 13px 18px;
+  border: 3px solid var(--border-color);
+  box-shadow: 4px 4px 0 var(--border-color);
+  cursor: pointer;
+  margin-top: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+button:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--border-color);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-theme {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  padding: 9px 12px;
+  font-size: 9.5px;
+  margin-top: 0;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-success {
+  background: var(--success);
+  color: #fff;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-dark {
+  background: var(--dark);
+  color: #fff;
+}
+
+.btn-sm {
+  margin-top: 0;
+  padding: 8px 12px;
+  font-size: 9.5px;
+}
+
+/* =========================================
+   TABS NAVIGASI
+   ========================================= */
+.tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.tab {
+  flex: 1;
+  min-width: 150px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  padding: 12px 14px;
+  font-size: 10px;
+  margin-top: 0;
+}
+
+.tab.active {
+  background: var(--primary);
+  color: #fff;
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--border-color);
+}
+
+/* =========================================
+   CARD & UTILITIES
+   ========================================= */
+.card {
+  background: var(--bg-card);
+  border: 3px solid var(--border-color);
+  box-shadow: 6px 6px 0 var(--border-color);
+  padding: 24px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.mb-12 {
+  margin-bottom: 14px;
+}
+
+.m-0 {
+  margin: 0 !important;
+}
+
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.text-muted {
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+/* =========================================
+   FORM & INPUT
+   ========================================= */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 600px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  h1 {
+    font-size: 14px;
+  }
+}
+
+label {
+  display: block;
+  font-family: "Press Start 2P", monospace;
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+
+input[type="text"],
+input[type="password"],
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 3px solid var(--border-color);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: "VT323", monospace;
+  font-size: 21px;
+  outline: none;
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 3px 3px 0 var(--primary);
+}
+
+/* Dropzone Upload Pixel */
+.dropzone {
+  position: relative;
+  border: 3px dashed var(--border-color);
+  background: var(--bg-subtle);
+  padding: 22px 16px;
+  text-align: center;
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+.dropzone:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.dropzone-icon {
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+
+.dropzone-text {
+  font-family: "Press Start 2P", monospace;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.dropzone-sub {
+  font-size: 18px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.preview-box {
+  margin-top: 14px;
+  padding: 10px;
+  border: 3px solid var(--border-color);
+  background: var(--bg-subtle);
+  text-align: center;
+}
+
+.preview-box img {
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  border: 2px solid var(--border-color);
+}
+
+/* =========================================
+   ALERT, DIVIDER & LIST MATERI
+   ========================================= */
+.alert {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 3px solid var(--border-color);
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.alert-ok {
+  background: #bbf7d0;
+  color: #14532d;
+}
+
+.alert-err {
+  background: #fecaca;
+  color: #7f1d1d;
+}
+
+.divider {
+  border: none;
+  border-top: 3px dashed var(--border-color);
+  margin: 26px 0;
+}
+
+.materi-list {
+  display: grid;
+  gap: 14px;
+}
+
+.materi-item {
+  background: var(--bg-subtle);
+  border: 3px solid var(--border-color);
+  box-shadow: 4px 4px 0 var(--border-color);
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.materi-info {
+  flex: 1;
+  min-width: 220px;
+}
+
+.materi-info h4 {
+  font-family: "Press Start 2P", monospace;
+  font-size: 11px;
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+
+.materi-info p {
+  font-size: 19px;
+  color: var(--text-secondary);
+}
+
+.materi-meta {
+  display: inline-block;
+  font-size: 17px;
+  color: #111827;
+  background: var(--accent);
+  border: 2px solid var(--border-color);
+  padding: 2px 8px;
+  margin-top: 8px;
+}
+
+.materi-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn-link {
+  text-decoration: none;
+  display: inline-block;
+  font-family: "Press Start 2P", monospace;
+  padding: 9px 12px;
+  font-size: 9.5px;
+  background: var(--primary);
+  color: #fff;
+  border: 3px solid var(--border-color);
+  box-shadow: 3px 3px 0 var(--border-color);
+}
+
+.btn-link:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--border-color);
+}
+
+/* =========================================
+   HALAMAN LOGIN
+   ========================================= */
+.login-wrap {
+  max-width: 440px;
+  margin: 48px auto;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.login-header .brand-icon {
+  margin: 0 auto 14px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-top: 18px;
+  font-size: 19px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Absensi & Materi</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- NAVBAR PIXEL -->
+    <!-- NAVBAR PIXEL -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <!-- Kiri: Brand -->
+            <div class="brand">
+                <div class="brand-icon">🎓</div>
+                <span class="brand-title">Portal Java</span>
+            </div>
+
+            <!-- Kanan: Tombol Tema + Hamburger (hanya tampil di HP) -->
+            <div class="nav-right">
+                <button type="button" class="btn-theme" id="btnTheme" onclick="toggleTheme()">🌙 Dark</button>
+                <button type="button" class="btn-hamburger" id="btnHamburger" onclick="toggleMenuMobile()"
+                    aria-label="Menu">☰</button>
+            </div>
+
+            <!-- Tengah (Desktop) / Dropdown (HP): Menu Navigasi -->
+            <div class="nav-links" id="navLinks">
+                <button type="button" id="tabAbsensi" class="tab active" onclick="pindahTab('absensi')">📸
+                    Absensi</button>
+                <button type="button" id="tabDokumen" class="tab" onclick="pindahTab('dokumen')">📚 Materi</button>
+                <button type="button" id="tabAdmin" class="tab hidden" onclick="pindahTab('admin')">⚙️ Admin</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- 1. HALAMAN ABSENSI PESERTA -->
+        <section id="secAbsensi" class="card">
+            <h2>Form Kehadiran Peserta</h2>
+            <p class="desc">Lengkapi Nama, NIM, dan unggah foto bukti kehadiran Anda.</p>
+
+            <form onsubmit="kirimAbsensi(event)">
+                <div class="form-grid">
+                    <div>
+                        <label for="absenNama" class="m-0">Nama Lengkap</label>
+                        <input type="text" id="absenNama" required placeholder="Contoh: Jumrah" style="margin-top:6px;">
+                    </div>
+                    <div>
+                        <label for="absenNim" class="m-0">NIM</label>
+                        <input type="text" id="absenNim" required placeholder="Contoh: D0224043"
+                            style="margin-top:6px;">
+                    </div>
+                </div>
+
+                <label>Bukti Kehadiran (Kamera / Upload)</label>
+                <div class="cam-actions">
+                    <button type="button" class="btn-sm btn-dark" onclick="bukaKamera()">📷 Buka Kamera</button>
+                    <button type="button" class="btn-sm btn-primary"
+                        onclick="document.getElementById('absenFoto').click()">📁 Pilih File</button>
+                </div>
+
+                <!-- Area Live Kamera -->
+                <div id="wrapKamera" class="camera-box hidden">
+                    <video id="videoKamera" autoplay playsinline></video>
+                    <div class="cam-controls">
+                        <button type="button" class="btn-sm btn-success" onclick="jepretFoto()">📸 Ambil Foto</button>
+                        <button type="button" class="btn-sm btn-danger" onclick="tutupKamera()">✕ Tutup</button>
+                    </div>
+                </div>
+                <canvas id="canvasKamera" class="hidden"></canvas>
+
+                <!-- Input File tersembunyi (tetap dipakai jika ingin upload dari galeri) -->
+                <input type="file" id="absenFoto" accept="image/*" class="hidden" onchange="previewGambar(event)">
+
+                <div id="wrapPreview" class="preview-box hidden">
+                    <img id="imgPreview" alt="Preview Bukti Absen">
+                </div>
+
+                <button type="submit" id="btnSubmitAbsen" class="btn-primary w-full">Kirim Absensi</button>
+            </form>
+
+            <div id="statusAbsen" class="alert hidden"></div>
+        </section>
+
+        <!-- 2. HALAMAN LIHAT DOKUMEN / MATERI -->
+        <section id="secDokumen" class="card hidden">
+            <div class="flex-between mb-12">
+                <div>
+                    <h2>Daftar Materi Pembelajaran</h2>
+                    <p class="desc m-0">Klik tombol buka untuk melihat atau mengunduh file materi.</p>
+                </div>
+                <button type="button" class="btn-sm btn-dark" onclick="muatDaftarDokumen()">↻ Muat Ulang</button>
+            </div>
+
+            <div id="daftarMateriContainer" class="materi-list">
+                <p class="text-muted">Memuat daftar materi...</p>
+            </div>
+        </section>
+
+        <!-- 3. HALAMAN UPLOAD MATERI (ADMIN) -->
+        <section id="secAdmin" class="card hidden">
+            <div class="flex-between mb-12">
+                <div>
+                    <h2>Upload Materi Baru (Admin)</h2>
+                    <p class="desc m-0">File tersimpan di Google Drive dan otomatis tampil di tab <strong>Lihat
+                            Materi</strong>.</p>
+                </div>
+                <button type="button" class="btn-sm btn-danger" onclick="logoutAdmin()">Logout</button>
+            </div>
+
+            <form onsubmit="kirimDokumenAdmin(event)">
+                <label for="docJudul">Judul Materi</label>
+                <input type="text" id="docJudul" required placeholder="Contoh: Modul 1 - Pengenalan Java">
+
+                <label for="docDesk">Deskripsi Singkat</label>
+                <textarea id="docDesk" rows="3" placeholder="Penjelasan singkat mengenai isi materi..."></textarea>
+
+                <label for="docFile">Pilih File Materi</label>
+                <div class="dropzone">
+                    <input type="file" id="docFile" required onchange="tampilkanNamaFileDoc(event)">
+                    <div class="dropzone-icon">📄</div>
+                    <div class="dropzone-text" id="labelFileDoc">Klik atau tarik file materi ke sini</div>
+                    <div class="dropzone-sub">PDF, PPTX, DOCX, atau Gambar</div>
+                </div>
+
+                <button type="submit" id="btnUploadDoc" class="btn-success w-full">Upload Materi</button>
+            </form>
+
+            <div id="statusDoc" class="alert hidden"></div>
+
+            <hr class="divider">
+
+            <div class="flex-between mb-12">
+                <h3>Kelola Materi Tersimpan</h3>
+                <button type="button" class="btn-sm btn-dark" onclick="muatDaftarDokumen()">↻ Refresh</button>
+            </div>
+            <div id="daftarMateriAdmin" class="materi-list"></div>
+        </section>
+    </div>
+    <script src="app.js"></script>
+</body>
+
+</html>
