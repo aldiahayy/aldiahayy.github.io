@@ -161,9 +161,18 @@
             muatSoalKuis();
         });
 
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
         function renderKontenKuis(teks) {
-            const value = String(teks || "").trim();
-            if (!value) return "";
+            const value = String(teks ?? "").trim();
+            if (value === "") return "";
 
             const driveMatch = value.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
             if (driveMatch) {
@@ -175,7 +184,7 @@
                 return `<img src="${value}" alt="Gambar soal atau opsi" class="kuis-img">`;
             }
 
-            return value;
+            return escapeHtml(value);
         }
 
         async function muatSoalKuis() {
@@ -342,7 +351,7 @@
 
             ["A", "B", "C", "D", "E"].forEach((huruf) => {
                 const teks = soal.opsi[huruf];
-                if (!teks) return;
+                if (teks === undefined || teks === null || String(teks).trim() === "") return;
 
                 const isSelected = jawabanUser[index] === huruf;
                 const div = document.createElement("div");
