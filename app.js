@@ -8,6 +8,8 @@ let facingModeKamera = "environment";
 let statusAbsenSaatIni = "TUTUP";
 let daftarDokumenCache = [];
 
+
+
 // Helper panggil API Apps Script (pakai text/plain agar bebas error CORS)
 async function callApi(action, data = {}) {
   const res = await fetch(API_URL, {
@@ -101,6 +103,11 @@ function pindahTab(namaTab) {
     return;
   }
 
+  window.location.hash = namaTab;
+  localStorage.setItem("tab_terakhir", namaTab);
+
+  document.documentElement.classList.remove("preload-hide-absen");
+  
   document.getElementById("tabAbsensi").classList.toggle("active", namaTab === "absensi");
   document.getElementById("tabDokumen").classList.toggle("active", namaTab === "dokumen");
   document.getElementById("tabAdmin").classList.toggle("active", namaTab === "admin");
@@ -111,6 +118,11 @@ function pindahTab(namaTab) {
 
   if (namaTab === "dokumen" || namaTab === "admin") {
     muatDaftarDokumen();
+  }
+
+  if (namaTab === "admin") {
+    muatStatusAbsen();
+    muatStatusKuisAdmin();
   }
 
   tutupMenuMobile();
@@ -585,16 +597,20 @@ window.addEventListener("DOMContentLoaded", () => {
   terapkanTema(saved);
   cekStatusAdmin();
 
-  // Tampilkan instan dari cache terakhir agar tidak kedip merah
   const cacheStatus = localStorage.getItem("cache_status_absen");
   if (cacheStatus) {
     perbaruiUIAbsen(cacheStatus);
   }
 
-  // Ambil status terbaru dari server
   muatStatusAbsen();
+  muatStatusKuisAdmin();
 
-  // Auto-cek setiap 7 detik di latar belakang
+  // Pulihkan tab terakhir dari URL hash (#absensi / #dokumen / #admin)
+  const hashTab = window.location.hash.replace("#", "");
+  if (["absensi", "dokumen", "admin"].includes(hashTab)) {
+    pindahTab(hashTab);
+  }
+
   setInterval(() => {
     if (!document.hidden) {
       muatStatusAbsen();
@@ -750,5 +766,33 @@ async function toggleStatusKuis() {
   } finally {
     btn.disabled = false;
     perbaruiTampilanStatusKuis();
+  }
+}
+
+async function simpanDurasiKuis() {
+  const inputDurasi = document.getElementById("inputDurasiKuis");
+  const btn = document.getElementById("btnSetDurasiKuis");
+  const durasi = parseInt(inputDurasi.value, 10);
+
+  if (!durasi || durasi < 1) {
+    showToast(false, "Masukkan durasi minimal 1 menit.", "DURASI TIDAK VALID");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Menyimpan...";
+
+  try {
+    const res = await callApi("setDurasiKuis", { durasi: durasi });
+    if (res.sukses) {
+      showToast(true, res.pesan, "DURASI TERSIMPAN");
+    } else {
+      showToast(false, res.pesan || "Gagal menyimpan durasi.", "ERROR");
+    }
+  } catch (err) {
+    showToast(false, "Terjadi kesalahan: " + err.message, "ERROR");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✓ Set";
   }
 }

@@ -107,8 +107,8 @@
             <div id="kuisSkorAngka"
                 style="font-size: 48px; font-weight: 700; color: var(--success); margin-bottom: 12px;">0</div>
             <p id="kuisDetailSkor" style="color: var(--text-muted); margin-bottom: 24px;">0 dari 0 soal benar</p>
-            <button type="button" class="kuis-btn kuis-btn-primary" onclick="window.location.href='index.html'">Kembali
-                ke Portal</button>
+            <button type="button" class="kuis-btn kuis-btn-primary" onclick="kembaliKePortal()">Kembali ke
+                Portal</button>
         </div>
     </div>
 
@@ -137,8 +137,25 @@
         let jawabanUser = {};
         let indexSoalAktif = 0;
         let pesertaAktif = null;
-        let durasiKuisMenit = 30;
+        let durasiKuisMenit = 5;
         let intervalTimer = null;
+        const KEY_SESI = "kuis_sesi_aktif";
+
+        function simpanSesiKuis() {
+            if (!pesertaAktif) return;
+            localStorage.setItem(KEY_SESI, JSON.stringify({
+                peserta: pesertaAktif,
+                jawaban: jawabanUser,
+                indexAktif: indexSoalAktif
+            }));
+        }
+
+        function hapusSesiKuis() {
+            localStorage.removeItem(KEY_SESI);
+            if (pesertaAktif && pesertaAktif.nim) {
+                localStorage.removeItem(`kuis_end_${pesertaAktif.nim}`);
+            }
+        }
 
         window.addEventListener("DOMContentLoaded", () => {
             muatSoalKuis();
@@ -164,6 +181,7 @@
         async function muatSoalKuis() {
             const loading = document.getElementById("loadingKuis");
             const loginCard = document.getElementById("kuisLogin");
+            const layout = document.getElementById("kuisLayout");
 
             try {
                 const statusRes = await callApi("getStatusKuis");
@@ -179,7 +197,38 @@
                     return;
                 }
 
-                durasiKuisMenit = statusRes.durasi || 30;
+                durasiKuisMenit = statusRes.durasi || 5;
+
+                // CEK APAKAH ADA SESI KUIS YANG SEDANG BERJALAN (ANTI-RESET SAAT REFRESH)
+                const sesiRaw = localStorage.getItem(KEY_SESI);
+                if (sesiRaw) {
+                    const sesi = JSON.parse(sesiRaw);
+                    pesertaAktif = sesi.peserta;
+                    jawabanUser = sesi.jawaban || {};
+                    indexSoalAktif = sesi.indexAktif || 0;
+
+                    loading.innerHTML = "⏳ Melanjutkan sesi kuis Anda...";
+                    const soalRes = await callApi("getKuis");
+                    if (!soalRes.sukses || !soalRes.data || soalRes.data.length === 0) {
+                        loading.innerHTML = "📭 Belum ada soal kuis yang diupload oleh Admin.";
+                        return;
+                    }
+
+                    daftarSoal = soalRes.data;
+                    loading.classList.add("hidden");
+                    layout.classList.remove("hidden");
+
+                    const btnKembali = document.getElementById("btnKembaliKuis");
+                    btnKembali.className = "btn-sm btn-danger";
+                    btnKembali.textContent = "✕ Keluar Kuis";
+
+                    renderNavigasiSoal();
+                    tampilkanSoal(indexSoalAktif);
+                    mulaiTimerKuis(pesertaAktif.nim, durasiKuisMenit);
+                    return;
+                }
+
+                // Jika tidak ada sesi, baru tampilkan form login
                 loading.classList.add("hidden");
                 loginCard.classList.remove("hidden");
             } catch (err) {
@@ -227,6 +276,7 @@
 
                 renderNavigasiSoal();
                 tampilkanSoal(0);
+                simpanSesiKuis();
                 mulaiTimerKuis(pesertaAktif.nim, durasiKuisMenit);
                 btnKembali.className = "btn-sm btn-danger";
                 btnKembali.textContent = "✕ Keluar Kuis";
@@ -280,6 +330,7 @@
         function tampilkanSoal(index) {
             if (index < 0 || index >= daftarSoal.length) return;
             indexSoalAktif = index;
+            simpanSesiKuis();
 
             const soal = daftarSoal[index];
             document.getElementById("kuisNomorLabel").textContent = `Soal No. ${index + 1}`;
@@ -318,6 +369,7 @@
             } else {
                 jawabanUser[index] = huruf;
             }
+            simpanSesiKuis();
             tampilkanSoal(index);
         }
 
@@ -348,9 +400,6 @@
         }
 
         async function selesaiKuis(otomatis = false) {
-            const btnKembali = document.getElementById("btnKembaliKuis");
-            btnKembali.className = "btn-sm btn-dark";
-            btnKembali.textContent = "← Kembali";
             if (!otomatis) {
                 const terjawab = Object.keys(jawabanUser).length;
                 if (terjawab < daftarSoal.length) {
@@ -359,10 +408,12 @@
                 }
             }
 
+            const btnKembali = document.getElementById("btnKembaliKuis");
+            btnKembali.className = "btn-sm btn-dark";
+            btnKembali.textContent = "← Kembali";
+
             if (intervalTimer) clearInterval(intervalTimer);
-            if (pesertaAktif && pesertaAktif.nim) {
-                localStorage.removeItem(`kuis_end_${pesertaAktif.nim}`);
-            }
+            hapusSesiKuis();
 
             const btn = document.getElementById("btnSelesaiKuis");
             btn.disabled = true;
@@ -404,8 +455,7 @@
             if (sedangMengerjakan) {
                 document.getElementById("modalKeluarKuis").classList.remove("hidden");
             } else {
-                // Jika masih di halaman login / hasil / kuis tutup, langsung kembali
-                window.location.href = "index.html";
+                kembaliKePortal();
             }
         }
 
@@ -419,11 +469,15 @@
             btnYa.textContent = "Menyimpan...";
 
             tutupModalKeluar();
-            // Panggil selesaiKuis(true) agar jawaban otomatis tersimpan & status jadi "SELESAI"
             await selesaiKuis(true);
 
             btnYa.disabled = false;
             btnYa.textContent = "Ya, Keluar";
+        }
+
+        function kembaliKePortal() {
+            const tabTerakhir = localStorage.getItem("tab_terakhir") || "absensi";
+            window.location.href = `index.html#${tabTerakhir}`;
         }
     </script>
 </body>

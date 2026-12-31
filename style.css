@@ -1126,3 +1126,13 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* Cegah tab Absensi berkedip saat langsung membuka #dokumen atau #admin */
+html.preload-hide-absen #secAbsensi {
+  display: none !important;
+}
+
+html.preload-hide-absen #tabAbsensi {
+  background: var(--bg-card) !important;
+  color: var(--text) !important;
+}

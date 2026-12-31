@@ -9,6 +9,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            const hash = window.location.hash.replace("#", "");
+            if (hash === "dokumen" || hash === "admin") {
+                document.documentElement.classList.add("preload-hide-absen");
+            }
+        })();
+    </script>
 </head>
 
 <body>
@@ -167,15 +175,18 @@
             </div>
 
             <!-- KONTROL STATUS KUIS -->
-            <!-- KONTROL STATUS KUIS -->
             <div class="materi-item mb-12" style="background: var(--primary-soft);">
                 <div class="materi-info">
                     <h4>Kontrol Status Kuis</h4>
                     <p>Status saat ini: <strong id="statusKuisText">Memuat...</strong></p>
                     <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <label for="inputDurasiKuis" style="margin: 0; font-size: 10px;">Durasi (menit):</label>
-                        <input type="number" id="inputDurasiKuis" min="1" max="300" value="30"
+                        <input type="number" id="inputDurasiKuis" min="1" max="300" value="5"
                             style="width: 90px; padding: 6px 8px; font-size: 18px;">
+                        <button type="button" id="btnSetDurasiKuis" class="btn-sm btn-primary"
+                            onclick="simpanDurasiKuis()">
+                            ✓ Set
+                        </button>
                     </div>
                 </div>
                 <div class="materi-actions">
