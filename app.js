@@ -140,12 +140,13 @@ function tampilkanNamaFileDoc(event) {
   const files = event.target.files;
   const label = document.getElementById("labelFileDoc");
   if (!label) return;
+
   if (!files || files.length === 0) {
-    label.textContent = "Klik untuk memilih 1 atau beberapa file sekaligus";
+    label.textContent = "Klik atau tarik file materi ke sini";
   } else if (files.length === 1) {
     label.textContent = files[0].name;
   } else {
-    label.textContent = `${files.length} file dipilih: ` + Array.from(files).map(f => f.name).join(", ");
+    label.textContent = `${files.length} file dipilih: ${Array.from(files).map(f => f.name).join(", ")}`;
   }
 }
 
@@ -475,61 +476,104 @@ async function muatDaftarDokumen() {
 
 async function kirimDokumenAdmin(e) {
   e.preventDefault();
+
   const btn = document.getElementById("btnUploadDoc");
   const folder = document.getElementById("docFolder").value.trim() || "Umum";
   const judulInput = document.getElementById("docJudul").value.trim();
   const deskripsi = document.getElementById("docDesk").value.trim();
-  const files = document.getElementById("docFile").files;
+  const fileInput = document.getElementById("docFile");
+  const files = fileInput.files;
 
-  if (!files || files.length === 0) return;
+  if (!files || files.length === 0) {
+    showToast(false, "Pilih minimal 1 file materi terlebih dahulu!", "GAGAL");
+    return;
+  }
 
   btn.disabled = true;
   let berhasil = 0;
+  let gagal = 0;
 
   try {
+    // Loop setiap file yang dipilih dan kirim satu per satu ke folder yang sama
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      btn.textContent = `Mengupload (${i + 1}/${files.length}): ${file.name}...`;
+      btn.textContent = `Mengupload ${i + 1}/${files.length}...`;
+
+      // Jika lebih dari 1 file, gunakan nama file (atau gabung dengan judul jika diisi)
+      let judulFile = file.name.replace(/\.[^/.]+$/, "");
+      if (judulInput) {
+        judulFile = files.length === 1 ? judulInput : `${judulInput} - ${i + 1}`;
+      }
 
       const fileBase64 = await fileToBase64(file);
-      // Jika upload banyak file, otomatis pakai nama file jika judul tidak dikosongkan/beda
-      const judulFinal = files.length > 1
-        ? (judulInput ? `${judulInput} - ${file.name}` : file.name)
-        : (judulInput || file.name);
-
       const res = await callApi("uploadDokumen", {
-        folder,
-        judul: judulFinal,
-        deskripsi,
+        folder: folder,
+        judul: judulFile,
+        deskripsi: deskripsi,
         fileName: file.name,
         mimeType: file.type,
-        fileBase64
+        fileBase64: fileBase64
       });
 
-      if (res.sukses) berhasil++;
+      if (res.sukses) {
+        berhasil++;
+      } else {
+        gagal++;
+      }
     }
 
-    tampilkanAlert("statusDoc", true, `${berhasil} dari ${files.length} file berhasil diupload ke folder "${folder}"!`);
-    showToast(true, `${berhasil} file masuk ke folder "${folder}"`, "UPLOAD SUKSES");
-    e.target.reset();
-    tampilkanNamaFileDoc({ target: { files: [] } });
-    muatDaftarDokumen();
+    if (berhasil > 0) {
+      showToast(
+        gagal === 0,
+        `${berhasil} file berhasil diupload ke folder "${folder}"${gagal > 0 ? `, ${gagal} gagal.` : "!"}`,
+        "UPLOAD SELESAI"
+      );
+      e.target.reset();
+      document.getElementById("labelFileDoc").textContent = "Klik atau tarik file materi ke sini";
+      muatDaftarDokumen();
+    } else {
+      showToast(false, "Semua file gagal diupload.", "ERROR");
+    }
   } catch (err) {
-    tampilkanAlert("statusDoc", false, "Gagal mengupload materi: " + err.message);
+    showToast(false, "Terjadi kesalahan: " + err.message, "ERROR");
   } finally {
     btn.disabled = false;
     btn.textContent = "Upload Materi";
   }
 }
 
-async function hapusDokumenAdmin(idDokumen) {
-  if (!confirm(`Hapus materi ${idDokumen}?`)) return;
+let idDocYangAkanDihapus = null;
+
+// Dipanggil saat tombol Hapus diklik (membuka modal pixel)
+function hapusDokumenAdmin(idDokumen) {
+  idDocYangAkanDihapus = idDokumen;
+  document.getElementById("hapusDocLabel").textContent = idDokumen;
+  document.getElementById("modalHapusDoc").classList.remove("hidden");
+}
+
+function tutupModalHapus() {
+  idDocYangAkanDihapus = null;
+  document.getElementById("modalHapusDoc").classList.add("hidden");
+}
+
+// Dipanggil saat tombol "Ya, Hapus" di dalam modal diklik
+async function eksekusiHapusDokumen() {
+  if (!idDocYangAkanDihapus) return;
+
+  const btn = document.getElementById("btnKonfirmasiHapus");
+  btn.disabled = true;
+  btn.textContent = "Menghapus...";
+
   try {
-    const res = await callApi("hapusDokumen", { idDokumen });
+    const res = await callApi("hapusDokumen", { idDokumen: idDocYangAkanDihapus });
+    tutupModalHapus();
     showToast(res.sukses !== false, res.pesan, "HAPUS MATERI");
     muatDaftarDokumen();
   } catch (err) {
     showToast(false, "Gagal menghapus materi: " + err.message, "ERROR");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🗑️ Ya, Hapus";
   }
 }
 
@@ -645,5 +689,66 @@ async function simpanEditHalaman(e) {
   } finally {
     btn.disabled = false;
     btn.textContent = "💾 Simpan Perubahan";
+  }
+}
+
+let statusKuisSaatIni = "TUTUP";
+
+async function muatStatusKuisAdmin() {
+  const label = document.getElementById("statusKuisText");
+  const inputDurasi = document.getElementById("inputDurasiKuis");
+  const btn = document.getElementById("btnToggleKuis");
+  if (!label || !btn) return;
+
+  try {
+    const res = await callApi("getStatusKuis");
+    if (res.sukses) {
+      statusKuisSaatIni = res.status;
+      if (inputDurasi && res.durasi) inputDurasi.value = res.durasi;
+      perbaruiTampilanStatusKuis();
+    }
+  } catch (err) {
+    label.textContent = "GAGAL MEMUAT";
+  }
+}
+
+function perbaruiTampilanStatusKuis() {
+  const label = document.getElementById("statusKuisText");
+  const btn = document.getElementById("btnToggleKuis");
+  if (!label || !btn) return;
+
+  if (statusKuisSaatIni === "BUKA") {
+    label.textContent = "DIBUKA 🔓";
+    btn.textContent = "🔒 Tutup Kuis";
+    btn.className = "btn-sm btn-danger";
+  } else {
+    label.textContent = "DITUTUP 🔒";
+    btn.textContent = "🔓 Buka Kuis";
+    btn.className = "btn-sm btn-success";
+  }
+}
+
+async function toggleStatusKuis() {
+  const btn = document.getElementById("btnToggleKuis");
+  const inputDurasi = document.getElementById("inputDurasiKuis");
+  const targetStatus = statusKuisSaatIni === "BUKA" ? "TUTUP" : "BUKA";
+  const durasi = inputDurasi ? parseInt(inputDurasi.value, 10) || 30 : 30;
+
+  btn.disabled = true;
+  btn.textContent = "Menyimpan...";
+
+  try {
+    const res = await callApi("setStatusKuis", { status: targetStatus, durasi: durasi });
+    if (res.sukses) {
+      statusKuisSaatIni = res.status;
+      showToast(true, res.pesan, "STATUS KUIS");
+    } else {
+      showToast(false, res.pesan || "Gagal mengubah status kuis", "ERROR");
+    }
+  } catch (err) {
+    showToast(false, "Terjadi kesalahan: " + err.message, "ERROR");
+  } finally {
+    btn.disabled = false;
+    perbaruiTampilanStatusKuis();
   }
 }

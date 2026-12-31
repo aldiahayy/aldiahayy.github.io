@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis - Portal Java</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <div class="brand">
+                <div class="brand-icon">🎓</div>
+                <span class="brand-title">Portal Java</span>
+            </div>
+
+            <div class="nav-right">
+                <button type="button" class="btn-theme" id="btnTheme" onclick="toggleTheme()">🌙 Dark</button>
+                <button type="button" id="btnKembaliKuis" class="btn-sm btn-dark" onclick="konfirmasiKeluarKuis()">←
+                    Kembali</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- AREA KUIS (FONT POPPINS) -->
+    <div class="kuis-wrapper">
+        <div id="loadingKuis" class="kuis-card" style="text-align: center;">
+            ⏳ Memeriksa status kuis...
+        </div>
+
+        <!-- FORM VERIFIKASI PESERTA -->
+        <div id="kuisLogin" class="kuis-card hidden" style="max-width: 460px; margin: 0 auto;">
+            <h2 style="font-family: 'Poppins', sans-serif; margin-bottom: 6px;">Verifikasi Peserta Kuis</h2>
+            <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 20px;">
+                Masukkan Nama dan NIM yang terdaftar untuk mulai mengerjakan kuis.
+            </p>
+
+            <form onsubmit="prosesVerifikasiPeserta(event)">
+                <label for="kuisNama" style="font-family: 'Poppins', sans-serif; font-size: 13px; margin-top: 0;">Nama
+                    Lengkap</label>
+                <input type="text" id="kuisNama" required placeholder="Contoh: Jumrah"
+                    style="font-family: 'Poppins', sans-serif; font-size: 14px; border-radius: 8px !important; margin-bottom: 14px;">
+
+                <label for="kuisNim"
+                    style="font-family: 'Poppins', sans-serif; font-size: 13px; margin-top: 0;">NIM</label>
+                <input type="text" id="kuisNim" required placeholder="Contoh: D0224043"
+                    style="font-family: 'Poppins', sans-serif; font-size: 14px; border-radius: 8px !important; margin-bottom: 18px;">
+
+                <button type="submit" id="btnVerifikasiKuis" class="kuis-btn kuis-btn-primary" style="width: 100%;">
+                    Mulai Kuis →
+                </button>
+            </form>
+        </div>
+
+        <!-- LAYOUT KUIS 2 KOLOM -->
+        <div id="kuisLayout" class="kuis-layout hidden">
+            <!-- KOLOM KIRI: AREA SOAL -->
+            <div class="kuis-card kuis-main">
+                <div class="kuis-header">
+                    <h2 id="kuisNomorLabel">Soal No. 1</h2>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span id="kuisTimerBadge" class="kuis-badge"
+                            style="background: var(--accent); color: #111827;">⏱️ --:--</span>
+                        <span class="kuis-badge">Pilihan Ganda</span>
+                    </div>
+                </div>
+
+                <div id="kuisPertanyaan" class="kuis-question">Memuat pertanyaan...</div>
+
+                <div id="kuisOpsiList" class="kuis-options"></div>
+
+                <div class="kuis-footer">
+                    <button type="button" id="btnPrevSoal" class="kuis-btn kuis-btn-secondary"
+                        onclick="gantiSoal(indexSoalAktif - 1)">← Sebelumnya</button>
+                    <span id="kuisProgressText" class="kuis-progress">1 dari 1</span>
+                    <button type="button" id="btnNextSoal" class="kuis-btn kuis-btn-primary"
+                        onclick="gantiSoal(indexSoalAktif + 1)">Selanjutnya →</button>
+                    <button type="button" id="btnSelesaiKuis" class="kuis-btn kuis-btn-success hidden"
+                        onclick="selesaiKuis(false)">✓ Selesai & Kumpulkan</button>
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: NAVIGASI NOMOR SOAL -->
+            <aside class="kuis-card kuis-sidebar">
+                <h3 class="kuis-nav-title">NAVIGASI SOAL</h3>
+                <div id="kuisNavGrid" class="kuis-nav-grid"></div>
+                <div class="kuis-legend">
+                    <div><span class="dot dot-active"></span> Sedang dibuka</div>
+                    <div><span class="dot dot-answered"></span> Sudah dijawab</div>
+                    <div><span class="dot dot-empty"></span> Belum dijawab</div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- HASIL KUIS -->
+        <div id="kuisHasil" class="kuis-card hidden" style="text-align: center; max-width: 520px; margin: 0 auto;">
+            <h2>🎉 Kuis Selesai!</h2>
+            <p class="kuis-question" style="margin: 16px 0;">Skor Anda:</p>
+            <div id="kuisSkorAngka"
+                style="font-size: 48px; font-weight: 700; color: var(--success); margin-bottom: 12px;">0</div>
+            <p id="kuisDetailSkor" style="color: var(--text-muted); margin-bottom: 24px;">0 dari 0 soal benar</p>
+            <button type="button" class="kuis-btn kuis-btn-primary" onclick="window.location.href='index.html'">Kembali
+                ke Portal</button>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+    <div id="modalKeluarKuis" class="modal-overlay hidden">
+        <div class="modal-box card" style="max-width: 420px; text-align: center; font-family: 'Poppins', sans-serif;">
+            <div style="font-size: 36px; margin-bottom: 10px;">⚠️</div>
+            <h3 style="font-family: 'Poppins', sans-serif; font-size: 18px; margin-bottom: 10px;">Keluar & Kumpulkan
+                Kuis?</h3>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 22px;">
+                Apakah Anda yakin ingin keluar?<br>
+                Jawaban Anda saat ini akan <strong>otomatis dikirim</strong> dan Anda <strong>tidak bisa masuk
+                    lagi</strong> ke dalam kuis ini.
+            </p>
+            <div class="cam-actions" style="justify-content: center;">
+                <button type="button" class="kuis-btn kuis-btn-secondary" onclick="tutupModalKeluar()">Batal</button>
+                <button type="button" id="btnYaKeluar" class="kuis-btn" style="background: var(--danger); color: #fff;"
+                    onclick="eksekusiKeluarKuis()">Ya, Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let daftarSoal = [];
+        let jawabanUser = {};
+        let indexSoalAktif = 0;
+        let pesertaAktif = null;
+        let durasiKuisMenit = 30;
+        let intervalTimer = null;
+
+        window.addEventListener("DOMContentLoaded", () => {
+            muatSoalKuis();
+        });
+
+        function renderKontenKuis(teks) {
+            const value = String(teks || "").trim();
+            if (!value) return "";
+
+            const driveMatch = value.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
+            if (driveMatch) {
+                const directUrl = `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w1000`;
+                return `<img src="${directUrl}" alt="Gambar soal atau opsi" class="kuis-img">`;
+            }
+
+            if (/^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(value)) {
+                return `<img src="${value}" alt="Gambar soal atau opsi" class="kuis-img">`;
+            }
+
+            return value;
+        }
+
+        async function muatSoalKuis() {
+            const loading = document.getElementById("loadingKuis");
+            const loginCard = document.getElementById("kuisLogin");
+
+            try {
+                const statusRes = await callApi("getStatusKuis");
+                if (!statusRes.sukses || statusRes.status !== "BUKA") {
+                    loading.innerHTML = `
+                        <div style="font-size: 40px; margin-bottom: 12px;">🔒</div>
+                        <h2 style="font-family: 'Poppins', sans-serif; margin-bottom: 8px;">Kuis Belum Dimulai</h2>
+                        <p style="color: var(--text-muted); margin-bottom: 20px;">
+                            Silakan tunggu hingga Admin membuka sesi kuis.
+                        </p>
+                        <button type="button" class="kuis-btn kuis-btn-primary" onclick="location.reload()">🔄 Cek Ulang</button>
+                    `;
+                    return;
+                }
+
+                durasiKuisMenit = statusRes.durasi || 30;
+                loading.classList.add("hidden");
+                loginCard.classList.remove("hidden");
+            } catch (err) {
+                loading.innerHTML = "❌ Gagal memeriksa status kuis: " + err.message;
+            }
+        }
+
+        async function prosesVerifikasiPeserta(e) {
+            e.preventDefault();
+
+            const nama = document.getElementById("kuisNama").value.trim();
+            const nim = document.getElementById("kuisNim").value.trim();
+            const btn = document.getElementById("btnVerifikasiKuis");
+            const loginCard = document.getElementById("kuisLogin");
+            const loading = document.getElementById("loadingKuis");
+            const layout = document.getElementById("kuisLayout");
+            const btnKembali = document.getElementById("btnKembaliKuis");
+
+            btn.disabled = true;
+            btn.textContent = "Memeriksa data...";
+
+            try {
+                const res = await callApi("verifikasiPeserta", { nama, nim });
+                if (!res.sukses) {
+                    showToast(false, res.pesan, "AKSES DITOLAK");
+                    return;
+                }
+
+                pesertaAktif = res.peserta;
+                showToast(true, `Halo, ${pesertaAktif.nama}!`, "VERIFIKASI BERHASIL");
+
+                loginCard.classList.add("hidden");
+                loading.innerHTML = "⏳ Memuat soal kuis dari server...";
+                loading.classList.remove("hidden");
+
+                const soalRes = await callApi("getKuis");
+                if (!soalRes.sukses || !soalRes.data || soalRes.data.length === 0) {
+                    loading.innerHTML = "📭 Belum ada soal kuis yang diupload oleh Admin.";
+                    return;
+                }
+
+                daftarSoal = soalRes.data;
+                loading.classList.add("hidden");
+                layout.classList.remove("hidden");
+
+                renderNavigasiSoal();
+                tampilkanSoal(0);
+                mulaiTimerKuis(pesertaAktif.nim, durasiKuisMenit);
+                btnKembali.className = "btn-sm btn-danger";
+                btnKembali.textContent = "✕ Keluar Kuis";
+            } catch (err) {
+                showToast(false, "Terjadi kesalahan: " + err.message, "ERROR");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Mulai Kuis →";
+            }
+        }
+
+        function mulaiTimerKuis(nim, durasiMenit) {
+            const keyWaktu = `kuis_end_${nim}`;
+            let waktuSelesai = parseInt(localStorage.getItem(keyWaktu), 10);
+
+            if (!waktuSelesai || isNaN(waktuSelesai)) {
+                waktuSelesai = Date.now() + durasiMenit * 60 * 1000;
+                localStorage.setItem(keyWaktu, String(waktuSelesai));
+            }
+
+            const badge = document.getElementById("kuisTimerBadge");
+            if (intervalTimer) clearInterval(intervalTimer);
+
+            const updateTimer = () => {
+                const sisaMs = waktuSelesai - Date.now();
+                if (sisaMs <= 0) {
+                    clearInterval(intervalTimer);
+                    badge.textContent = "⏱️ 00:00";
+                    badge.style.background = "var(--danger)";
+                    badge.style.color = "#fff";
+                    showToast(false, "Waktu habis! Jawaban Anda dikumpulkan otomatis.", "WAKTU HABIS");
+                    selesaiKuis(true);
+                    return;
+                }
+
+                const totalDetik = Math.floor(sisaMs / 1000);
+                const menit = String(Math.floor(totalDetik / 60)).padStart(2, "0");
+                const detik = String(totalDetik % 60).padStart(2, "0");
+                badge.textContent = `⏱️ ${menit}:${detik}`;
+
+                if (totalDetik <= 300) {
+                    badge.style.background = "var(--danger)";
+                    badge.style.color = "#fff";
+                }
+            };
+
+            updateTimer();
+            intervalTimer = setInterval(updateTimer, 1000);
+        }
+
+        function tampilkanSoal(index) {
+            if (index < 0 || index >= daftarSoal.length) return;
+            indexSoalAktif = index;
+
+            const soal = daftarSoal[index];
+            document.getElementById("kuisNomorLabel").textContent = `Soal No. ${index + 1}`;
+            document.getElementById("kuisPertanyaan").innerHTML = renderKontenKuis(soal.pertanyaan);
+            document.getElementById("kuisProgressText").textContent = `${index + 1} dari ${daftarSoal.length}`;
+
+            const opsiWrap = document.getElementById("kuisOpsiList");
+            opsiWrap.innerHTML = "";
+
+            ["A", "B", "C", "D", "E"].forEach((huruf) => {
+                const teks = soal.opsi[huruf];
+                if (!teks) return;
+
+                const isSelected = jawabanUser[index] === huruf;
+                const div = document.createElement("div");
+                div.className = `kuis-option ${isSelected ? "selected" : ""}`;
+                div.onclick = () => pilihJawaban(index, huruf);
+                div.innerHTML = `
+                    <span class="kuis-opt-letter">${huruf}</span>
+                    <span class="kuis-opt-text">${renderKontenKuis(teks)}</span>
+                `;
+                opsiWrap.appendChild(div);
+            });
+
+            document.getElementById("btnPrevSoal").disabled = index === 0;
+            const isTerakhir = index === daftarSoal.length - 1;
+            document.getElementById("btnNextSoal").classList.toggle("hidden", isTerakhir);
+            document.getElementById("btnSelesaiKuis").classList.toggle("hidden", !isTerakhir);
+
+            renderNavigasiSoal();
+        }
+
+        function pilihJawaban(index, huruf) {
+            if (jawabanUser[index] === huruf) {
+                delete jawabanUser[index];
+            } else {
+                jawabanUser[index] = huruf;
+            }
+            tampilkanSoal(index);
+        }
+
+        function gantiSoal(index) {
+            tampilkanSoal(index);
+        }
+
+        function renderNavigasiSoal() {
+            const grid = document.getElementById("kuisNavGrid");
+            grid.innerHTML = "";
+
+            daftarSoal.forEach((_, i) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = i + 1;
+                btn.className = "kuis-nav-num";
+
+                if (jawabanUser[i]) {
+                    btn.classList.add("answered");
+                }
+                if (i === indexSoalAktif) {
+                    btn.classList.add("active");
+                }
+
+                btn.onclick = () => tampilkanSoal(i);
+                grid.appendChild(btn);
+            });
+        }
+
+        async function selesaiKuis(otomatis = false) {
+            const btnKembali = document.getElementById("btnKembaliKuis");
+            btnKembali.className = "btn-sm btn-dark";
+            btnKembali.textContent = "← Kembali";
+            if (!otomatis) {
+                const terjawab = Object.keys(jawabanUser).length;
+                if (terjawab < daftarSoal.length) {
+                    const sisa = daftarSoal.length - terjawab;
+                    if (!confirm(`Masih ada ${sisa} soal yang belum dijawab. Tetap kumpulkan?`)) return;
+                }
+            }
+
+            if (intervalTimer) clearInterval(intervalTimer);
+            if (pesertaAktif && pesertaAktif.nim) {
+                localStorage.removeItem(`kuis_end_${pesertaAktif.nim}`);
+            }
+
+            const btn = document.getElementById("btnSelesaiKuis");
+            btn.disabled = true;
+            btn.textContent = "Menyimpan hasil...";
+
+            let benar = 0;
+            daftarSoal.forEach((soal, i) => {
+                if (jawabanUser[i] && jawabanUser[i] === soal.kunci) {
+                    benar++;
+                }
+            });
+
+            const skor = Math.round((benar / daftarSoal.length) * 100);
+
+            try {
+                if (pesertaAktif && pesertaAktif.nim) {
+                    const res = await callApi("simpanHasilKuis", {
+                        nim: pesertaAktif.nim,
+                        skor: skor
+                    });
+                    if (res.sukses) {
+                        showToast(true, "Status kuis Anda telah tercatat!", "TERSIMPAN");
+                    } else {
+                        showToast(false, res.pesan || "Gagal menyimpan status.", "PERINGATAN");
+                    }
+                }
+            } catch (err) {
+                showToast(false, "Gagal terhubung ke server: " + err.message, "ERROR");
+            }
+
+            document.getElementById("kuisLayout").classList.add("hidden");
+            document.getElementById("kuisHasil").classList.remove("hidden");
+            document.getElementById("kuisSkorAngka").textContent = skor;
+            document.getElementById("kuisDetailSkor").textContent = `${benar} dari ${daftarSoal.length} soal benar`;
+        }
+
+        function konfirmasiKeluarKuis() {
+            const sedangMengerjakan = !document.getElementById("kuisLayout").classList.contains("hidden");
+            if (sedangMengerjakan) {
+                document.getElementById("modalKeluarKuis").classList.remove("hidden");
+            } else {
+                // Jika masih di halaman login / hasil / kuis tutup, langsung kembali
+                window.location.href = "index.html";
+            }
+        }
+
+        function tutupModalKeluar() {
+            document.getElementById("modalKeluarKuis").classList.add("hidden");
+        }
+
+        async function eksekusiKeluarKuis() {
+            const btnYa = document.getElementById("btnYaKeluar");
+            btnYa.disabled = true;
+            btnYa.textContent = "Menyimpan...";
+
+            tutupModalKeluar();
+            // Panggil selesaiKuis(true) agar jawaban otomatis tersimpan & status jadi "SELESAI"
+            await selesaiKuis(true);
+
+            btnYa.disabled = false;
+            btnYa.textContent = "Ya, Keluar";
+        }
+    </script>
+</body>
+
+</html>

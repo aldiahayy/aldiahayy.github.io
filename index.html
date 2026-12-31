@@ -12,6 +12,24 @@
 </head>
 
 <body>
+    <!-- MODAL KONFIRMASI HAPUS (PIXEL STYLE) -->
+    <div id="modalHapusDoc" class="modal-overlay hidden">
+        <div class="modal-box card" style="max-width: 420px; text-align: center;">
+            <div style="font-size: 36px; margin-bottom: 10px;">⚠️</div>
+            <h3 style="margin-bottom: 10px; color: var(--danger);">Hapus Materi?</h3>
+            <p class="desc" style="margin-bottom: 20px;">
+                Yakin ingin menghapus materi <strong id="hapusDocLabel">-</strong>?<br>
+                File di Google Drive juga akan dipindahkan ke sampah.
+            </p>
+            <div class="cam-actions" style="justify-content: center;">
+                <button type="button" class="btn-sm btn-dark" onclick="tutupModalHapus()">Batal</button>
+                <button type="button" id="btnKonfirmasiHapus" class="btn-sm btn-danger"
+                    onclick="eksekusiHapusDokumen()">🗑️
+                    Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
     <!-- NAVBAR PIXEL -->
     <nav class="navbar">
         <div class="navbar-inner">
@@ -33,6 +51,8 @@
                 <button type="button" id="tabAbsensi" class="tab active" onclick="pindahTab('absensi')">📸
                     Absensi</button>
                 <button type="button" id="tabDokumen" class="tab" onclick="pindahTab('dokumen')">📚 Materi</button>
+                <button type="button" id="tabKuis" class="tab" onclick="window.location.href='kuis.html'">📝
+                    Kuis</button>
                 <button type="button" id="tabAdmin" class="tab hidden" onclick="pindahTab('admin')">⚙️ Admin</button>
             </div>
         </div>
@@ -130,19 +150,39 @@
                     <p class="desc m-0">File tersimpan di Google Drive dan otomatis tampil di tab <strong>Lihat
                             Materi</strong>.</p>
                 </div>
-                <div class="materi-item mb-12" style="background: var(--primary-soft);">
-                    <div class="materi-info">
-                        <h4>Kontrol Status Absensi</h4>
-                        <p>Status saat ini: <strong id="labelStatusAbsenAdmin">Memuat...</strong></p>
-                    </div>
-                    <div class="materi-actions">
-                        <button type="button" id="btnToggleAbsen" class="btn-sm btn-success"
-                            onclick="toggleStatusAbsen()">
-                            🔓 Buka Absensi
-                        </button>
+                <button type="button" class="btn-sm btn-danger" onclick="logoutAdmin()">Logout</button>
+            </div>
+
+            <!-- KONTROL STATUS ABSENSI -->
+            <div class="materi-item mb-12" style="background: var(--primary-soft);">
+                <div class="materi-info">
+                    <h4>Kontrol Status Absensi</h4>
+                    <p>Status saat ini: <strong id="labelStatusAbsenAdmin">Memuat...</strong></p>
+                </div>
+                <div class="materi-actions">
+                    <button type="button" id="btnToggleAbsen" class="btn-sm btn-success" onclick="toggleStatusAbsen()">
+                        🔓 Buka Absensi
+                    </button>
+                </div>
+            </div>
+
+            <!-- KONTROL STATUS KUIS -->
+            <!-- KONTROL STATUS KUIS -->
+            <div class="materi-item mb-12" style="background: var(--primary-soft);">
+                <div class="materi-info">
+                    <h4>Kontrol Status Kuis</h4>
+                    <p>Status saat ini: <strong id="statusKuisText">Memuat...</strong></p>
+                    <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <label for="inputDurasiKuis" style="margin: 0; font-size: 10px;">Durasi (menit):</label>
+                        <input type="number" id="inputDurasiKuis" min="1" max="300" value="30"
+                            style="width: 90px; padding: 6px 8px; font-size: 18px;">
                     </div>
                 </div>
-                <button type="button" class="btn-sm btn-danger" onclick="logoutAdmin()">Logout</button>
+                <div class="materi-actions">
+                    <button type="button" id="btnToggleKuis" class="btn-sm btn-success" onclick="toggleStatusKuis()">
+                        🔓 Buka Kuis
+                    </button>
+                </div>
             </div>
 
             <form onsubmit="kirimDokumenAdmin(event)">
