@@ -4,237 +4,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal Absensi & Materi</title>
+    <title>Beranda - Portal Java</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-    <script>
-        (function () {
-            const hash = window.location.hash.replace("#", "");
-            if (hash === "dokumen" || hash === "admin") {
-                document.documentElement.classList.add("preload-hide-absen");
-            }
-        })();
-    </script>
 </head>
 
 <body>
-    <!-- MODAL KONFIRMASI HAPUS (PIXEL STYLE) -->
-    <div id="modalHapusDoc" class="modal-overlay hidden">
-        <div class="modal-box card" style="max-width: 420px; text-align: center;">
-            <div style="font-size: 36px; margin-bottom: 10px;">⚠️</div>
-            <h3 style="margin-bottom: 10px; color: var(--danger);">Hapus Materi?</h3>
-            <p class="desc" style="margin-bottom: 20px;">
-                Yakin ingin menghapus materi <strong id="hapusDocLabel">-</strong>?<br>
-                File di Google Drive juga akan dipindahkan ke sampah.
-            </p>
-            <div class="cam-actions" style="justify-content: center;">
-                <button type="button" class="btn-sm btn-dark" onclick="tutupModalHapus()">Batal</button>
-                <button type="button" id="btnKonfirmasiHapus" class="btn-sm btn-danger"
-                    onclick="eksekusiHapusDokumen()">🗑️
-                    Ya, Hapus</button>
-            </div>
-        </div>
-    </div>
-
     <!-- NAVBAR PIXEL -->
     <nav class="navbar">
         <div class="navbar-inner">
-            <!-- Kiri: Brand -->
-            <div class="brand">
+            <a href="index.html" class="brand" style="text-decoration: none; color: inherit;">
                 <div class="brand-icon">🎓</div>
                 <span class="brand-title">Portal Java</span>
-            </div>
+            </a>
 
-            <!-- Kanan: Tombol Tema + Hamburger (hanya tampil di HP) -->
             <div class="nav-right">
-                <button type="button" class="btn-theme" id="btnTheme" onclick="toggleTheme()">🌙 Dark</button>
+                <button type="button" class="btn-theme" id="btnTheme" onclick="toggleTheme()">Dark Mode</button>
                 <button type="button" class="btn-hamburger" id="btnHamburger" onclick="toggleMenuMobile()"
                     aria-label="Menu">☰</button>
             </div>
 
-            <!-- Tengah (Desktop) / Dropdown (HP): Menu Navigasi -->
             <div class="nav-links" id="navLinks">
-                <button type="button" id="tabAbsensi" class="tab active" onclick="pindahTab('absensi')">📸
-                    Absensi</button>
-                <button type="button" id="tabDokumen" class="tab" onclick="pindahTab('dokumen')">📚 Materi</button>
-                <button type="button" id="tabKuis" class="tab" onclick="window.location.href='kuis.html'">📝
-                    Kuis</button>
-                <button type="button" id="tabAdmin" class="tab hidden" onclick="pindahTab('admin')">⚙️ Admin</button>
+                <button type="button" class="tab active" onclick="window.location.href='index.html'">Beranda</button>
+                <button type="button" class="tab" onclick="window.location.href='absensi.html'">Absensi</button>
+                <button type="button" class="tab" onclick="window.location.href='materi.html'">Materi</button>
+                <button type="button" class="tab" onclick="window.location.href='kuis.html'">Kuis</button>
+                <button type="button" id="tabAdmin" class="tab hidden"
+                    onclick="window.location.href='admin.html'">Admin</button>
             </div>
         </div>
     </nav>
 
     <div class="container">
-        <!-- 1. HALAMAN ABSENSI PESERTA -->
-        <section id="secAbsensi" class="card">
-            <h2>Form Kehadiran Peserta</h2>
-            <p class="desc">Lengkapi Nama, NIM, dan unggah foto bukti kehadiran Anda.</p>
+        <!-- HERO BERANDA -->
+        <section class="card" style="text-align: center; padding: 36px 24px;">
+            <div style="font-size: 48px; margin-bottom: 14px;">🎓</div>
+            <h2 style="margin-bottom: 12px;">Selamat Datang di Portal Java</h2>
+            <p class="desc" style="max-width: 560px; margin: 0 auto 28px;">
+                Pusat absensi kehadiran, akses materi pembelajaran, dan pelaksanaan kuis dasar-dasar pemrograman Java.
+            </p>
 
-            <div id="loadingAbsen" class="alert" style="background: var(--bg-subtle); color: var(--text-muted);">
-                ⏳ Memeriksa status absensi...
-            </div>
-
-            <div id="infoAbsenTutup" class="alert alert-err hidden">
-                🔒 Absensi saat ini sedang DITUTUP oleh Admin. Silakan tunggu hingga absensi dibuka.
-            </div>
-
-            <div id="formAbsensiWrap" class="hidden">
-                <form onsubmit="kirimAbsensi(event)">
-                    <div class="form-grid">
-                        <div>
-                            <label for="absenNama" class="m-0">Nama Lengkap</label>
-                            <input type="text" id="absenNama" required placeholder="Contoh: Jumrah"
-                                style="margin-top:6px;">
-                        </div>
-                        <div>
-                            <label for="absenNim" class="m-0">NIM</label>
-                            <input type="text" id="absenNim" required placeholder="Contoh: D0224043"
-                                style="margin-top:6px;">
-                        </div>
+            <div class="form-grid" style="gap: 16px; text-align: left;">
+                <div class="materi-item" style="flex-direction: column; align-items: flex-start; gap: 12px;">
+                    <div class="materi-info">
+                        <h4>📸 Absensi Kehadiran</h4>
+                        <p>Isi Nama, NIM, dan unggah foto bukti kehadiran Anda.</p>
                     </div>
+                    <button type="button" class="tab btn-cepat btn-primary"
+                        onclick="window.location.href='absensi.html'">Buka Absensi →</button>
+                </div>
 
-                    <label>Bukti Kehadiran (Kamera / Upload)</label>
-                    <div class="cam-actions">
-                        <button type="button" class="btn-sm btn-dark" onclick="bukaKamera()">📷 Buka Kamera</button>
-                        <button type="button" class="btn-sm btn-primary"
-                            onclick="document.getElementById('absenFoto').click()">📁 Pilih File</button>
+                <div class="materi-item" style="flex-direction: column; align-items: flex-start; gap: 12px;">
+                    <div class="materi-info">
+                        <h4>📚 Materi Pembelajaran</h4>
+                        <p>Lihat dan unduh file modul serta bahan belajar Java.</p>
                     </div>
+                    <button type="button" class="tab btn-cepat btn-success"
+                        onclick="window.location.href='materi.html'">Lihat Materi →</button>
+                </div>
 
-                    <!-- Area Live Kamera -->
-                    <div id="wrapKamera" class="camera-box hidden">
-                        <video id="videoKamera" autoplay playsinline></video>
-                        <div class="cam-controls">
-                            <button type="button" class="btn-sm btn-success" onclick="jepretFoto()">📸 Ambil
-                                Foto</button>
-                            <button type="button" class="btn-sm btn-primary" onclick="balikKamera()">🔄
-                                Balik</button>
-                            <button type="button" class="btn-sm btn-danger" onclick="tutupKamera()">✕ Tutup</button>
-                        </div>
+                <div class="materi-item" style="flex-direction: column; align-items: flex-start; gap: 12px;">
+                    <div class="materi-info">
+                        <h4>📝 Kuis Pemrograman</h4>
+                        <p>Kerjakan soal evaluasi Java sesuai jadwal & durasi yang dibuka Admin.</p>
                     </div>
-                    <canvas id="canvasKamera" class="hidden"></canvas>
-
-                    <!-- Input File tersembunyi (tetap dipakai jika ingin upload dari galeri) -->
-                    <input type="file" id="absenFoto" accept="image/*" class="hidden" onchange="previewGambar(event)">
-
-                    <div id="wrapPreview" class="preview-box hidden">
-                        <img id="imgPreview" alt="Preview Bukti Absen">
-                        <div class="preview-actions">
-                            <button type="button" class="btn-sm btn-primary" onclick="ambilUlangFoto()">🔄 Ambil
-                                Ulang</button>
-                            <button type="button" class="btn-sm btn-danger" onclick="hapusPreviewFoto()">🗑️
-                                Hapus</button>
-                        </div>
-                    </div>
-
-                    <button type="submit" id="btnSubmitAbsen" class="btn-primary w-full">Kirim Absensi</button>
-                </form>
-            </div>
-
-            <div id="statusAbsen" class="alert hidden"></div>
-        </section>
-
-        <!-- 2. HALAMAN LIHAT DOKUMEN / MATERI -->
-        <section id="secDokumen" class="card hidden">
-            <div class="flex-between mb-12">
-                <div>
-                    <h2>Daftar Materi Pembelajaran</h2>
-                    <p class="desc m-0">Klik tombol buka untuk melihat atau mengunduh file materi.</p>
-                </div>
-                <button type="button" class="btn-sm btn-dark" onclick="muatDaftarDokumen()">↻ Muat Ulang</button>
-            </div>
-
-            <div id="daftarMateriContainer" class="materi-list">
-                <p class="text-muted">Memuat daftar materi...</p>
-            </div>
-        </section>
-
-        <!-- 3. HALAMAN UPLOAD MATERI (ADMIN) -->
-        <section id="secAdmin" class="card hidden">
-            <div class="flex-between mb-12">
-                <div>
-                    <h2>Upload Materi Baru (Admin)</h2>
-                    <p class="desc m-0">File tersimpan di Google Drive dan otomatis tampil di tab <strong>Lihat
-                            Materi</strong>.</p>
-                </div>
-                <button type="button" class="btn-sm btn-danger" onclick="logoutAdmin()">Logout</button>
-            </div>
-
-            <!-- KONTROL STATUS ABSENSI -->
-            <div class="materi-item mb-12" style="background: var(--primary-soft);">
-                <div class="materi-info">
-                    <h4>Kontrol Status Absensi</h4>
-                    <p>Status saat ini: <strong id="labelStatusAbsenAdmin">Memuat...</strong></p>
-                </div>
-                <div class="materi-actions">
-                    <button type="button" id="btnToggleAbsen" class="btn-sm btn-success" onclick="toggleStatusAbsen()">
-                        🔓 Buka Absensi
-                    </button>
+                    <button type="button" class="tab btn-cepat btn-dark"
+                        onclick="window.location.href='kuis.html'">Mulai Kuis →</button>
                 </div>
             </div>
-
-            <!-- KONTROL STATUS KUIS -->
-            <div class="materi-item mb-12" style="background: var(--primary-soft);">
-                <div class="materi-info">
-                    <h4>Kontrol Status Kuis</h4>
-                    <p>Status saat ini: <strong id="statusKuisText">Memuat...</strong></p>
-                    <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <label for="inputDurasiKuis" style="margin: 0; font-size: 10px;">Durasi (menit):</label>
-                        <input type="number" id="inputDurasiKuis" min="1" max="300" value="5"
-                            style="width: 90px; padding: 6px 8px; font-size: 18px;">
-                        <button type="button" id="btnSetDurasiKuis" class="btn-sm btn-primary"
-                            onclick="simpanDurasiKuis()">
-                            ✓ Set
-                        </button>
-                    </div>
-                </div>
-                <div class="materi-actions">
-                    <button type="button" id="btnToggleKuis" class="btn-sm btn-success" onclick="toggleStatusKuis()">
-                        🔓 Buka Kuis
-                    </button>
-                </div>
-            </div>
-
-            <form onsubmit="kirimDokumenAdmin(event)">
-                <label for="docFolder">Nama Folder</label>
-                <input type="text" id="docFolder" list="listFolderAda" required
-                    placeholder="Contoh: Pertemuan 1 - Pengenalan Java">
-                <datalist id="listFolderAda"></datalist>
-
-                <label for="docJudul">Judul Materi (Opsional jika upload banyak file)</label>
-                <input type="text" id="docJudul" placeholder="Contoh: Modul 1 - Pengenalan Java">
-
-                <label for="docDesk">Deskripsi Singkat</label>
-                <textarea id="docDesk" rows="3" placeholder="Penjelasan singkat mengenai isi materi..."></textarea>
-
-                <label for="docFile">Pilih File Materi (Bisa lebih dari 1 file)</label>
-                <div class="dropzone">
-                    <input type="file" id="docFile" multiple required onchange="tampilkanNamaFileDoc(event)">
-                    <div class="dropzone-icon">📄</div>
-                    <div class="dropzone-text" id="labelFileDoc">Klik atau tarik file materi ke sini</div>
-                    <div class="dropzone-sub">PDF, PPTX, DOCX, atau Gambar (bisa pilih banyak sekaligus)</div>
-                </div>
-
-                <button type="submit" id="btnUploadDoc" class="btn-success w-full">Upload Materi</button>
-            </form>
-
-            <div id="statusDoc" class="alert hidden"></div>
-
-            <hr class="divider">
-
-            <div class="flex-between mb-12">
-                <h3>Kelola Materi Tersimpan</h3>
-                <button type="button" class="btn-sm btn-dark" onclick="muatDaftarDokumen()">↻ Refresh</button>
-            </div>
-            <div id="daftarMateriAdmin" class="materi-list"></div>
         </section>
     </div>
 
-    <!-- Wadah Notifikasi Toast Pixel -->
     <div id="toastContainer" class="toast-container"></div>
 
-    <script src="app.js"></script>
+    <script src="js/config.js"></script>
 </body>
 
 </html>

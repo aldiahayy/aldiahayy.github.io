@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Portal Java</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- MODAL KONFIRMASI HAPUS (PIXEL STYLE) -->
+    <div id="modalHapusDoc" class="modal-overlay hidden">
+        <div class="modal-box card" style="max-width: 420px; text-align: center;">
+            <div style="font-size: 36px; margin-bottom: 10px;">⚠️</div>
+            <h3 style="margin-bottom: 10px; color: var(--danger);">Hapus Materi?</h3>
+            <p class="desc" style="margin-bottom: 20px;">
+                Yakin ingin menghapus materi <strong id="hapusDocLabel">-</strong>?<br>
+                File di Google Drive juga akan dipindahkan ke sampah.
+            </p>
+            <div class="cam-actions" style="justify-content: center;">
+                <button type="button" class="btn-sm btn-dark" onclick="tutupModalHapus()">Batal</button>
+                <button type="button" id="btnKonfirmasiHapus" class="btn-sm btn-danger"
+                    onclick="eksekusiHapusDokumen()">🗑️ Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR PIXEL -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand" style="text-decoration: none; color: inherit;">
+                <div class="brand-icon">🎓</div>
+                <span class="brand-title">Portal Java</span>
+            </a>
+
+            <div class="nav-right">
+                <button type="button" class="btn-theme" id="btnTheme" onclick="toggleTheme()">Dark Mode</button>
+                <button type="button" class="btn-hamburger" id="btnHamburger" onclick="toggleMenuMobile()"
+                    aria-label="Menu">☰</button>
+            </div>
+
+            <div class="nav-links" id="navLinks">
+                <button type="button" class="tab" onclick="window.location.href='index.html'">Beranda</button>
+                <button type="button" class="tab" onclick="window.location.href='absensi.html'">Absensi</button>
+                <button type="button" class="tab" onclick="window.location.href='materi.html'">Materi</button>
+                <button type="button" class="tab" onclick="window.location.href='kuis.html'">Kuis</button>
+                <button type="button" id="tabAdmin" class="tab active" onclick="window.location.href='admin.html'">Admin</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <section id="secAdmin" class="card">
+            <div class="flex-between mb-12">
+                <div>
+                    <h2>Upload Materi Baru (Admin)</h2>
+                    <p class="desc m-0">File tersimpan di Google Drive dan otomatis tampil di halaman
+                        <strong>Materi</strong>.</p>
+                </div>
+                <button type="button" class="btn-sm btn-danger" onclick="logoutAdmin()">Logout</button>
+            </div>
+
+            <!-- KONTROL STATUS ABSENSI -->
+            <div class="materi-item mb-12" style="background: var(--primary-soft);">
+                <div class="materi-info">
+                    <h4>Kontrol Status Absensi</h4>
+                    <p>Status saat ini: <strong id="labelStatusAbsenAdmin">Memuat...</strong></p>
+                </div>
+                <div class="materi-actions">
+                    <button type="button" id="btnToggleAbsen" class="btn-sm btn-success" onclick="toggleStatusAbsen()">
+                        🔓 Buka Absensi
+                    </button>
+                </div>
+            </div>
+
+            <!-- KONTROL STATUS KUIS -->
+            <div class="materi-item mb-12" style="background: var(--primary-soft);">
+                <div class="materi-info">
+                    <h4>Kontrol Status Kuis</h4>
+                    <p>Status saat ini: <strong id="statusKuisText">Memuat...</strong></p>
+                    <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <label for="inputDurasiKuis" style="margin: 0; font-size: 10px;">Durasi (menit):</label>
+                        <input type="number" id="inputDurasiKuis" min="1" max="300" value="5"
+                            style="width: 90px; padding: 6px 8px; font-size: 18px;">
+                        <button type="button" id="btnSetDurasiKuis" class="btn-sm btn-primary"
+                            onclick="simpanDurasiKuis()">
+                            ✓ Set
+                        </button>
+                    </div>
+                </div>
+                <div class="materi-actions">
+                    <button type="button" id="btnToggleKuis" class="btn-sm btn-success" onclick="toggleStatusKuis()">
+                        🔓 Buka Kuis
+                    </button>
+                </div>
+            </div>
+
+            <form onsubmit="kirimDokumenAdmin(event)">
+                <label for="docFolder">Nama Folder</label>
+                <input type="text" id="docFolder" list="listFolderAda" required
+                    placeholder="Contoh: Pertemuan 1 - Pengenalan Java">
+                <datalist id="listFolderAda"></datalist>
+
+                <label for="docJudul">Judul Materi (Opsional jika upload banyak file)</label>
+                <input type="text" id="docJudul" placeholder="Contoh: Modul 1 - Pengenalan Java">
+
+                <label for="docDesk">Deskripsi Singkat</label>
+                <textarea id="docDesk" rows="3" placeholder="Penjelasan singkat mengenai isi materi..."></textarea>
+
+                <label for="docFile">Pilih File Materi (Bisa lebih dari 1 file)</label>
+                <div class="dropzone">
+                    <input type="file" id="docFile" multiple required onchange="tampilkanNamaFileDoc(event)">
+                    <div class="dropzone-icon">📄</div>
+                    <div class="dropzone-text" id="labelFileDoc">Klik atau tarik file materi ke sini</div>
+                    <div class="dropzone-sub">PDF, PPTX, DOCX, atau Gambar (bisa pilih banyak sekaligus)</div>
+                </div>
+
+                <button type="submit" id="btnUploadDoc" class="btn-success w-full">Upload Materi</button>
+            </form>
+
+            <div id="statusDoc" class="alert hidden"></div>
+
+            <hr class="divider">
+
+            <div class="flex-between mb-12">
+                <h3>Kelola Materi Tersimpan</h3>
+                <button type="button" class="btn-sm btn-dark" onclick="muatDaftarDokumen()">↻ Refresh</button>
+            </div>
+            <div id="daftarMateriAdmin" class="materi-list"></div>
+        </section>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+
+</html>

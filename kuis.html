@@ -23,7 +23,7 @@
             </div>
 
             <div class="nav-right">
-                <button type="button" class="btn-theme" id="btnTheme" onclick="toggleTheme()">🌙 Dark</button>
+                <button type="button" class="btn-theme" id="btnTheme" onclick="toggleTheme()">Dark Mode</button>
                 <button type="button" id="btnKembaliKuis" class="btn-sm btn-dark" onclick="konfirmasiKeluarKuis()">←
                     Kembali</button>
             </div>
@@ -131,7 +131,7 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <script src="js/config.js"></script>
     <script>
         let daftarSoal = [];
         let jawabanUser = {};
@@ -485,8 +485,8 @@
         }
 
         function kembaliKePortal() {
-            const tabTerakhir = localStorage.getItem("tab_terakhir") || "absensi";
-            window.location.href = `index.html#${tabTerakhir}`;
+            const halamanTerakhir = localStorage.getItem("halaman_terakhir") || "index.html";
+            window.location.href = halamanTerakhir;
         }
     </script>
 </body>

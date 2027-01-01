@@ -1136,3 +1136,25 @@ html.preload-hide-absen #tabAbsensi {
   background: var(--bg-card) !important;
   color: var(--text) !important;
 }
+
+.btn-cepat {
+  padding: 8px 14px;
+  font-size: 10px;
+  text-transform: none !important;
+  /* Supaya huruf tidak kapital semua */
+}
+
+.btn-cepat.btn-primary {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+.btn-cepat.btn-success {
+  background: var(--success) !important;
+  color: #ffffff !important;
+}
+
+.btn-cepat.btn-dark {
+  background: #334155 !important;
+  color: #ffffff !important;
+}
