@@ -9,6 +9,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            const tema = localStorage.getItem("portal_theme") || "light";
+            document.documentElement.setAttribute("data-theme", tema);
+        })();
+    </script>
 </head>
 
 <body>
@@ -48,7 +54,8 @@
                 <button type="button" class="tab" onclick="window.location.href='absensi.html'">Absensi</button>
                 <button type="button" class="tab" onclick="window.location.href='materi.html'">Materi</button>
                 <button type="button" class="tab" onclick="window.location.href='kuis.html'">Kuis</button>
-                <button type="button" id="tabAdmin" class="tab active" onclick="window.location.href='admin.html'">Admin</button>
+                <button type="button" id="tabAdmin" class="tab active"
+                    onclick="window.location.href='admin.html'">Admin</button>
             </div>
         </div>
     </nav>
@@ -59,7 +66,8 @@
                 <div>
                     <h2>Upload Materi Baru (Admin)</h2>
                     <p class="desc m-0">File tersimpan di Google Drive dan otomatis tampil di halaman
-                        <strong>Materi</strong>.</p>
+                        <strong>Materi</strong>.
+                    </p>
                 </div>
                 <button type="button" class="btn-sm btn-danger" onclick="logoutAdmin()">Logout</button>
             </div>

@@ -11,6 +11,12 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap"
         rel="stylesheet">
+    <script>
+        (function () {
+            const tema = localStorage.getItem("portal_theme") || "light";
+            document.documentElement.setAttribute("data-theme", tema);
+        })();
+    </script>
 </head>
 
 <body>
@@ -131,6 +137,24 @@
         </div>
     </div>
 
+    <!-- MODAL KONFIRMASI KUMPULKAN KUIS -->
+    <div id="modalKumpulKuis" class="modal-overlay hidden">
+        <div class="modal-box card" style="max-width: 420px; text-align: center; font-family: 'Poppins', sans-serif;">
+            <div style="font-size: 36px; margin-bottom: 10px;">⚠️</div>
+            <h3 style="font-family: 'Poppins', sans-serif; font-size: 18px; margin-bottom: 10px;">Kumpulkan Kuis
+                Sekarang?</h3>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 22px;">
+                Masih ada <strong id="sisaSoalLabel">0</strong> soal yang belum dijawab.<br>
+                Apakah Anda yakin ingin tetap mengumpulkan jawaban?
+            </p>
+            <div class="cam-actions" style="justify-content: center;">
+                <button type="button" class="kuis-btn kuis-btn-secondary" onclick="tutupModalKumpul()">Batal</button>
+                <button type="button" id="btnYaKumpul" class="kuis-btn kuis-btn-success"
+                    onclick="eksekusiKumpulKuis()">Ya, Kumpulkan</button>
+            </div>
+        </div>
+    </div>
+
     <script src="js/config.js"></script>
     <script>
         let daftarSoal = [];
@@ -152,6 +176,7 @@
 
         function hapusSesiKuis() {
             localStorage.removeItem(KEY_SESI);
+            localStorage.removeItem("cache_soal_kuis");
             if (pesertaAktif && pesertaAktif.nim) {
                 localStorage.removeItem(`kuis_end_${pesertaAktif.nim}`);
             }
@@ -192,56 +217,98 @@
             const loginCard = document.getElementById("kuisLogin");
             const layout = document.getElementById("kuisLayout");
 
-            try {
-                const statusRes = await callApi("getStatusKuis");
-                if (!statusRes.sukses || statusRes.status !== "BUKA") {
-                    loading.innerHTML = `
-                        <div style="font-size: 40px; margin-bottom: 12px;">🔒</div>
-                        <h2 style="font-family: 'Poppins', sans-serif; margin-bottom: 8px;">Kuis Belum Dimulai</h2>
-                        <p style="color: var(--text-muted); margin-bottom: 20px;">
-                            Silakan tunggu hingga Admin membuka sesi kuis.
-                        </p>
-                        <button type="button" class="kuis-btn kuis-btn-primary" onclick="location.reload()">🔄 Cek Ulang</button>
-                    `;
-                    return;
-                }
+            // 1. Tampilkan UI instan dari cache status kuis (tanpa tunggu server)
+            const cacheStatus = localStorage.getItem("cache_status_kuis");
+            const cacheDurasi = parseInt(localStorage.getItem("cache_durasi_kuis"), 10);
+            const sesiRaw = localStorage.getItem(KEY_SESI);
 
-                durasiKuisMenit = statusRes.durasi || 5;
-
-                // CEK APAKAH ADA SESI KUIS YANG SEDANG BERJALAN (ANTI-RESET SAAT REFRESH)
-                const sesiRaw = localStorage.getItem(KEY_SESI);
+            if (cacheStatus === "BUKA") {
+                durasiKuisMenit = cacheDurasi || 5;
                 if (sesiRaw) {
                     const sesi = JSON.parse(sesiRaw);
                     pesertaAktif = sesi.peserta;
                     jawabanUser = sesi.jawaban || {};
                     indexSoalAktif = sesi.indexAktif || 0;
 
-                    loading.innerHTML = "⏳ Melanjutkan sesi kuis Anda...";
-                    const soalRes = await callApi("getKuis");
-                    if (!soalRes.sukses || !soalRes.data || soalRes.data.length === 0) {
-                        loading.innerHTML = "📭 Belum ada soal kuis yang diupload oleh Admin.";
-                        return;
+                    // Cek apakah soal juga sudah ada di cache
+                    const cacheSoal = localStorage.getItem("cache_soal_kuis");
+                    if (cacheSoal) {
+                        daftarSoal = JSON.parse(cacheSoal);
+                        loading.classList.add("hidden");
+                        layout.classList.remove("hidden");
+
+                        const btnKembali = document.getElementById("btnKembaliKuis");
+                        btnKembali.className = "btn-sm btn-danger";
+                        btnKembali.textContent = "✕ Keluar Kuis";
+
+                        renderNavigasiSoal();
+                        tampilkanSoal(indexSoalAktif);
+                        mulaiTimerKuis(pesertaAktif.nim, durasiKuisMenit);
                     }
-
-                    daftarSoal = soalRes.data;
+                } else {
                     loading.classList.add("hidden");
-                    layout.classList.remove("hidden");
+                    loginCard.classList.remove("hidden");
+                }
+            }
 
-                    const btnKembali = document.getElementById("btnKembaliKuis");
-                    btnKembali.className = "btn-sm btn-danger";
-                    btnKembali.textContent = "✕ Keluar Kuis";
-
-                    renderNavigasiSoal();
-                    tampilkanSoal(indexSoalAktif);
-                    mulaiTimerKuis(pesertaAktif.nim, durasiKuisMenit);
+            // 2. Tetap cek server di belakang layar agar data selalu terbaru
+            try {
+                const statusRes = await callApi("getStatusKuis");
+                if (!statusRes.sukses || statusRes.status !== "BUKA") {
+                    localStorage.setItem("cache_status_kuis", "TUTUP");
+                    loginCard.classList.add("hidden");
+                    layout.classList.add("hidden");
+                    loading.classList.remove("hidden");
+                    loading.innerHTML = `
+                <div style="font-size: 40px; margin-bottom: 12px;">🔒</div>
+                <h2 style="font-family: 'Poppins', sans-serif; margin-bottom: 8px;">Kuis Belum Dimulai</h2>
+                <p style="color: var(--text-muted); margin-bottom: 20px;">
+                    Silakan tunggu hingga Admin membuka sesi kuis.
+                </p>
+                <button type="button" class="kuis-btn kuis-btn-primary" onclick="location.reload()">🔄 Cek Ulang</button>
+            `;
                     return;
                 }
 
-                // Jika tidak ada sesi, baru tampilkan form login
-                loading.classList.add("hidden");
-                loginCard.classList.remove("hidden");
+                durasiKuisMenit = statusRes.durasi || 5;
+                localStorage.setItem("cache_status_kuis", "BUKA");
+                localStorage.setItem("cache_durasi_kuis", String(durasiKuisMenit));
+
+                if (sesiRaw) {
+                    // Jika tadi belum sempat tampil dari cache, baru load soalnya
+                    if (daftarSoal.length === 0) {
+                        const soalRes = await callApi("getKuis");
+                        if (!soalRes.sukses || !soalRes.data || soalRes.data.length === 0) {
+                            loading.innerHTML = "📭 Belum ada soal kuis yang diupload oleh Admin.";
+                            return;
+                        }
+                        daftarSoal = soalRes.data;
+                        localStorage.setItem("cache_soal_kuis", JSON.stringify(daftarSoal));
+
+                        const sesi = JSON.parse(sesiRaw);
+                        pesertaAktif = sesi.peserta;
+                        jawabanUser = sesi.jawaban || {};
+                        indexSoalAktif = sesi.indexAktif || 0;
+
+                        loading.classList.add("hidden");
+                        layout.classList.remove("hidden");
+
+                        const btnKembali = document.getElementById("btnKembaliKuis");
+                        btnKembali.className = "btn-sm btn-danger";
+                        btnKembali.textContent = "✕ Keluar Kuis";
+
+                        renderNavigasiSoal();
+                        tampilkanSoal(indexSoalAktif);
+                        mulaiTimerKuis(pesertaAktif.nim, durasiKuisMenit);
+                    }
+                } else {
+                    loading.classList.add("hidden");
+                    loginCard.classList.remove("hidden");
+                }
             } catch (err) {
-                loading.innerHTML = "❌ Gagal memeriksa status kuis: " + err.message;
+                if (!cacheStatus) {
+                    loading.innerHTML = "❌ Gagal memeriksa status kuis: " + err.message;
+                }
             }
         }
 
@@ -280,6 +347,7 @@
                 }
 
                 daftarSoal = soalRes.data;
+                localStorage.setItem("cache_soal_kuis", JSON.stringify(daftarSoal));
                 loading.classList.add("hidden");
                 layout.classList.remove("hidden");
 
@@ -413,7 +481,9 @@
                 const terjawab = Object.keys(jawabanUser).length;
                 if (terjawab < daftarSoal.length) {
                     const sisa = daftarSoal.length - terjawab;
-                    if (!confirm(`Masih ada ${sisa} soal yang belum dijawab. Tetap kumpulkan?`)) return;
+                    document.getElementById("sisaSoalLabel").textContent = sisa;
+                    document.getElementById("modalKumpulKuis").classList.remove("hidden");
+                    return;
                 }
             }
 
@@ -482,6 +552,22 @@
 
             btnYa.disabled = false;
             btnYa.textContent = "Ya, Keluar";
+        }
+
+        function tutupModalKumpul() {
+            document.getElementById("modalKumpulKuis").classList.add("hidden");
+        }
+
+        async function eksekusiKumpulKuis() {
+            const btnYa = document.getElementById("btnYaKumpul");
+            btnYa.disabled = true;
+            btnYa.textContent = "Menyimpan...";
+
+            tutupModalKumpul();
+            await selesaiKuis(true);
+
+            btnYa.disabled = false;
+            btnYa.textContent = "Ya, Kumpulkan";
         }
 
         function kembaliKePortal() {
