@@ -17,6 +17,64 @@
             document.documentElement.setAttribute("data-theme", tema);
         })();
     </script>
+
+    <style>
+        .review-item {
+            border: 2px solid var(--border);
+            padding: 16px;
+            margin-bottom: 16px;
+            background: var(--card-bg);
+            text-align: left;
+        }
+
+        .review-item.benar {
+            border-left: 6px solid #16a34a;
+        }
+
+        .review-item.salah {
+            border-left: 6px solid #dc2626;
+        }
+
+        .review-opsi {
+            padding: 8px 12px;
+            margin-top: 6px;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .review-opsi.benar {
+            background: rgba(22, 163, 74, 0.15);
+            border-color: #16a34a;
+            color: #15803d;
+            font-weight: 600;
+        }
+
+        .review-opsi.salah {
+            background: rgba(220, 38, 38, 0.15);
+            border-color: #dc2626;
+            color: #b91c1c;
+            font-weight: 600;
+        }
+
+        .badge-status {
+            display: inline-block;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            color: #fff;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .badge-benar {
+            background: #16a34a;
+        }
+
+        .badge-salah {
+            background: #dc2626;
+        }
+    </style>
 </head>
 
 <body>
@@ -107,14 +165,25 @@
         </div>
 
         <!-- HASIL KUIS -->
-        <div id="kuisHasil" class="kuis-card hidden" style="text-align: center; max-width: 520px; margin: 0 auto;">
+        <div id="kuisHasil" class="kuis-card hidden" style="text-align: center; max-width: 680px; margin: 0 auto;">
             <h2>🎉 Kuis Selesai!</h2>
             <p class="kuis-question" style="margin: 16px 0;">Skor Anda:</p>
             <div id="kuisSkorAngka"
                 style="font-size: 48px; font-weight: 700; color: var(--success); margin-bottom: 12px;">0</div>
             <p id="kuisDetailSkor" style="color: var(--text-muted); margin-bottom: 24px;">0 dari 0 soal benar</p>
-            <button type="button" class="kuis-btn kuis-btn-primary" onclick="kembaliKePortal()">Kembali ke
-                Portal</button>
+            <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button type="button" id="btnPeriksaHasil" class="kuis-btn kuis-btn-primary"
+                    onclick="tampilkanReviewHasil()">
+                    🔍 Periksa Hasil
+                </button>
+                <button type="button" id="btnTampilkanSkor" class="kuis-btn kuis-btn-secondary hidden"
+                    onclick="tampilkanSkorSaja()">
+                    Tampilkan Skor
+                </button>
+            </div>
+
+            <!-- WADAH REVIEW SOAL & JAWABAN -->
+            <div id="reviewHasilContainer" class="hidden" style="margin-top: 24px; text-align: left;"></div>
         </div>
     </div>
 
@@ -130,7 +199,8 @@
                     lagi</strong> ke dalam kuis ini.
             </p>
             <div class="cam-actions" style="justify-content: center;">
-                <button type="button" class="kuis-btn kuis-btn-secondary" onclick="tutupModalKeluar()">Batal</button>
+                <button type="button" id="btnBatalKeluar" class="kuis-btn kuis-btn-secondary"
+                    onclick="tutupModalKeluar()">Batal</button>
                 <button type="button" id="btnYaKeluar" class="kuis-btn" style="background: var(--danger); color: #fff;"
                     onclick="eksekusiKeluarKuis()">Ya, Keluar</button>
             </div>
@@ -148,7 +218,8 @@
                 Apakah Anda yakin ingin tetap mengumpulkan jawaban?
             </p>
             <div class="cam-actions" style="justify-content: center;">
-                <button type="button" class="kuis-btn kuis-btn-secondary" onclick="tutupModalKumpul()">Batal</button>
+                <button type="button" id="btnBatalKumpul" class="kuis-btn kuis-btn-secondary"
+                    onclick="tutupModalKumpul()">Batal</button>
                 <button type="button" id="btnYaKumpul" class="kuis-btn kuis-btn-success"
                     onclick="eksekusiKumpulKuis()">Ya, Kumpulkan</button>
             </div>
@@ -163,6 +234,7 @@
         let pesertaAktif = null;
         let durasiKuisMenit = 5;
         let intervalTimer = null;
+        let dataReviewKuis = [];
         const KEY_SESI = "kuis_sesi_aktif";
 
         function simpanSesiKuis() {
@@ -179,6 +251,7 @@
             localStorage.removeItem("cache_soal_kuis");
             if (pesertaAktif && pesertaAktif.nim) {
                 localStorage.removeItem(`kuis_end_${pesertaAktif.nim}`);
+                localStorage.removeItem(`kuis_start_${pesertaAktif.nim}`);
             }
         }
 
@@ -221,6 +294,41 @@
             const cacheStatus = localStorage.getItem("cache_status_kuis");
             const cacheDurasi = parseInt(localStorage.getItem("cache_durasi_kuis"), 10);
             const sesiRaw = localStorage.getItem(KEY_SESI);
+
+            const hasilRaw = localStorage.getItem("kuis_hasil_selesai");
+            if (hasilRaw) {
+                const hasil = JSON.parse(hasilRaw);
+                dataReviewKuis = hasil.review || [];
+
+                // Tampilkan skor dulu agar instan
+                loading.classList.add("hidden");
+                loginCard.classList.add("hidden");
+                layout.classList.add("hidden");
+                document.getElementById("kuisHasil").classList.remove("hidden");
+                document.getElementById("kuisSkorAngka").textContent = hasil.skor;
+                document.getElementById("kuisDetailSkor").textContent = `${hasil.benar} dari ${hasil.total} soal benar`;
+
+                // Cek di belakang layar apakah status_kuis di database sudah dihapus Admin
+                if (hasil.nama && hasil.nim) {
+                    try {
+                        const cek = await callApi("verifikasiPeserta", {
+                            nama: hasil.nama,
+                            nim: hasil.nim
+                        });
+
+                        // Jika verifikasi sukses, berarti status_kuis sudah dihapus -> reset & tampilkan form login
+                        if (cek.sukses) {
+                            localStorage.removeItem("kuis_hasil_selesai");
+                            document.getElementById("kuisHasil").classList.add("hidden");
+                            document.getElementById("reviewHasilContainer").classList.add("hidden");
+                            loginCard.classList.remove("hidden");
+                        }
+                    } catch (err) {
+                        console.warn("Gagal cek ulang status kuis:", err);
+                    }
+                }
+                return;
+            }
 
             if (cacheStatus === "BUKA") {
                 durasiKuisMenit = cacheDurasi || 5;
@@ -367,11 +475,14 @@
 
         function mulaiTimerKuis(nim, durasiMenit) {
             const keyWaktu = `kuis_end_${nim}`;
+            const keyMulai = `kuis_start_${nim}`;
             let waktuSelesai = parseInt(localStorage.getItem(keyWaktu), 10);
 
             if (!waktuSelesai || isNaN(waktuSelesai)) {
-                waktuSelesai = Date.now() + durasiMenit * 60 * 1000;
+                const sekarang = Date.now();
+                waktuSelesai = sekarang + durasiMenit * 60 * 1000;
                 localStorage.setItem(keyWaktu, String(waktuSelesai));
+                localStorage.setItem(keyMulai, String(sekarang));
             }
 
             const badge = document.getElementById("kuisTimerBadge");
@@ -487,9 +598,29 @@
                 }
             }
 
+            // Susun data review langsung dari daftarSoal + jawabanUser (memakai indeks i)
+            dataReviewKuis = daftarSoal.map((soal, i) => ({
+                soal: soal.pertanyaan,
+                pilihan: soal.opsi || {},
+                jawabanUser: jawabanUser[i] || "",
+                kunci: soal.kunci || ""
+            }));
+
             const btnKembali = document.getElementById("btnKembaliKuis");
             btnKembali.className = "btn-sm btn-dark";
             btnKembali.textContent = "← Kembali";
+            // Hitung lama pengerjaan sebelum menghapus sesi
+            let lamaPengerjaan = "-";
+            if (pesertaAktif && pesertaAktif.nim) {
+                const waktuMulai = parseInt(localStorage.getItem(`kuis_start_${pesertaAktif.nim}`), 10);
+                if (waktuMulai && !isNaN(waktuMulai)) {
+                    const totalDetik = Math.max(0, Math.floor((Date.now() - waktuMulai) / 1000));
+                    const menit = String(Math.floor(totalDetik / 60)).padStart(2, "0");
+                    const detik = String(totalDetik % 60).padStart(2, "0");
+                    lamaPengerjaan = `${menit}:${detik}`; // contoh hasil: "02:35"
+                    // atau kalau mau teks: `${Math.floor(totalDetik / 60)} menit ${totalDetik % 60} detik`
+                }
+            }
 
             if (intervalTimer) clearInterval(intervalTimer);
             hapusSesiKuis();
@@ -511,7 +642,8 @@
                 if (pesertaAktif && pesertaAktif.nim) {
                     const res = await callApi("simpanHasilKuis", {
                         nim: pesertaAktif.nim,
-                        skor: skor
+                        skor: skor,
+                        lamaPengerjaan: lamaPengerjaan
                     });
                     if (res.sukses) {
                         showToast(true, "Status kuis Anda telah tercatat!", "TERSIMPAN");
@@ -527,12 +659,27 @@
             document.getElementById("kuisHasil").classList.remove("hidden");
             document.getElementById("kuisSkorAngka").textContent = skor;
             document.getElementById("kuisDetailSkor").textContent = `${benar} dari ${daftarSoal.length} soal benar`;
+
+            // Simpan hasil akhir agar saat masuk kembali ke kuis.html langsung tampil skornya
+            localStorage.setItem("kuis_hasil_selesai", JSON.stringify({
+                nama: pesertaAktif ? pesertaAktif.nama : "",
+                nim: pesertaAktif ? pesertaAktif.nim : "",
+                skor: skor,
+                benar: benar,
+                total: daftarSoal.length,
+                review: dataReviewKuis
+            }));
         }
 
         function konfirmasiKeluarKuis() {
             const sedangMengerjakan = !document.getElementById("kuisLayout").classList.contains("hidden");
+            const reviewContainer = document.getElementById("reviewHasilContainer");
+            const sedangLihatReview = reviewContainer && !reviewContainer.classList.contains("hidden");
+
             if (sedangMengerjakan) {
                 document.getElementById("modalKeluarKuis").classList.remove("hidden");
+            } else if (sedangLihatReview) {
+                tampilkanSkorSaja();
             } else {
                 kembaliKePortal();
             }
@@ -544,14 +691,20 @@
 
         async function eksekusiKeluarKuis() {
             const btnYa = document.getElementById("btnYaKeluar");
+            const btnBatal = document.getElementById("btnBatalKeluar");
+
             btnYa.disabled = true;
+            btnBatal.disabled = true;
             btnYa.textContent = "Menyimpan...";
 
-            tutupModalKeluar();
-            await selesaiKuis(true);
-
-            btnYa.disabled = false;
-            btnYa.textContent = "Ya, Keluar";
+            try {
+                await selesaiKuis(true);
+            } finally {
+                tutupModalKeluar();
+                btnYa.disabled = false;
+                btnBatal.disabled = false;
+                btnYa.textContent = "Ya, Keluar";
+            }
         }
 
         function tutupModalKumpul() {
@@ -560,19 +713,100 @@
 
         async function eksekusiKumpulKuis() {
             const btnYa = document.getElementById("btnYaKumpul");
+            const btnBatal = document.getElementById("btnBatalKumpul");
+
             btnYa.disabled = true;
+            btnBatal.disabled = true;
             btnYa.textContent = "Menyimpan...";
 
-            tutupModalKumpul();
-            await selesaiKuis(true);
-
-            btnYa.disabled = false;
-            btnYa.textContent = "Ya, Kumpulkan";
+            try {
+                await selesaiKuis(true);
+            } finally {
+                tutupModalKumpul();
+                btnYa.disabled = false;
+                btnBatal.disabled = false;
+                btnYa.textContent = "Ya, Kumpulkan";
+            }
         }
 
         function kembaliKePortal() {
             const halamanTerakhir = localStorage.getItem("halaman_terakhir") || "index.html";
             window.location.href = halamanTerakhir;
+        }
+
+        function tampilkanReviewHasil() {
+            const wadah = document.getElementById("reviewHasilContainer");
+            const btnPeriksa = document.getElementById("btnPeriksaHasil");
+            const btnSkor = document.getElementById("btnTampilkanSkor");
+            if (!wadah) return;
+
+            if (!dataReviewKuis || dataReviewKuis.length === 0) {
+                wadah.innerHTML = `<p style="text-align:center; color: var(--text-muted);">Data pembahasan belum tersedia.</p>`;
+                wadah.classList.remove("hidden");
+                return;
+            }
+            if (btnSkor) btnSkor.classList.remove("hidden");
+
+            wadah.innerHTML = `
+        <h3 style="margin-bottom: 14px; font-size: 16px;">📋 Pembahasan Hasil Kuis</h3>
+        ${dataReviewKuis.map((item, idx) => {
+                const jUser = (item.jawabanUser || "").toString().trim().toUpperCase();
+                const kunci = (item.kunci || "").toString().trim().toUpperCase();
+                const isBenar = jUser !== "" && jUser === kunci;
+
+                const opsiHTML = Object.entries(item.pilihan || {}).map(([huruf, teks]) => {
+                    // Lewati opsi yang kosong (misal E tidak ada isinya)
+                    if (teks === undefined || teks === null || String(teks).trim() === "") return "";
+
+                    const h = huruf.toUpperCase();
+                    let cls = "review-opsi";
+                    let tag = "";
+
+                    if (h === kunci) {
+                        cls += " benar";
+                        tag = " ✅ (Jawaban Benar)";
+                    } else if (h === jUser && !isBenar) {
+                        cls += " salah";
+                        tag = " ❌ (Pilihan Anda)";
+                    }
+
+                    return `<div class="${cls}"><strong>${h}.</strong> ${renderKontenKuis(teks)}${tag}</div>`;
+                }).join("");
+
+                return `
+                <div class="review-item ${isBenar ? "benar" : "salah"}">
+                    <span class="badge-status ${isBenar ? "badge-benar" : "badge-salah"}">
+                        Soal ${idx + 1} &bull; ${isBenar ? "Benar" : (jUser ? "Salah" : "Tidak Dijawab")}
+                    </span>
+                    <p style="font-size: 14px; margin-bottom: 10px; line-height: 1.5;">${renderKontenKuis(item.soal)}</p>
+                    ${opsiHTML}
+                    ${!isBenar && kunci ? `
+                        <p style="margin-top: 10px; font-size: 13px; color: #16a34a;">
+                            Jawaban yang benar: <strong>${kunci}</strong>
+                        </p>
+                    ` : ""}
+                </div>
+            `;
+            }).join("")}`;
+
+            wadah.classList.remove("hidden");
+            // Sembunyikan tombol Periksa Hasil setelah pembahasan terbuka
+            if (btnPeriksa) btnPeriksa.classList.add("hidden");
+
+            wadah.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function tampilkanSkorSaja() {
+            const wadah = document.getElementById("reviewHasilContainer");
+            const btnPeriksa = document.getElementById("btnPeriksaHasil");
+            const btnSkor = document.getElementById("btnTampilkanSkor");
+
+            // Sembunyikan pembahasan, tampilkan kembali tombol Periksa Hasil
+            if (wadah) wadah.classList.add("hidden");
+            if (btnPeriksa) btnPeriksa.classList.remove("hidden");
+            if (btnSkor) btnSkor.classList.add("hidden");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
     </script>
 </body>
