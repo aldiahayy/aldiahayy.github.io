@@ -360,6 +360,7 @@
                 }
 
                 pesertaAktif = res.peserta;
+                showToast(true, `Halo, ${pesertaAktif.nama}!`, "VERIFIKASI BERHASIL");
                 document.getElementById("pretestLogin").classList.add("hidden");
                 const loading = document.getElementById("loadingPretest");
                 loading.innerHTML = "⏳ Memuat soal pretest...";
@@ -502,6 +503,7 @@
                 }
 
                 dataReview = res.review || [];
+                showToast(true, "Status pretest Anda telah tercatat!", "TERSIMPAN");    
                 localStorage.setItem(KEY_HASIL, JSON.stringify({
                     nama: pesertaAktif.nama,
                     nim: pesertaAktif.nim,
