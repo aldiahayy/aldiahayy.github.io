@@ -14,6 +14,14 @@
             const tema = localStorage.getItem("portal_theme") || "light";
             document.documentElement.setAttribute("data-theme", tema);
         })();
+        
+        (function () {
+            if (localStorage.getItem("kuis_sesi_aktif")) {
+                window.location.replace("kuis.html");
+            } else if (localStorage.getItem("pretest_sesi_aktif")) {
+                window.location.replace("pretest.html");
+            }
+        })();
     </script>
 </head>
 
@@ -54,6 +62,7 @@
                 <button type="button" class="tab" onclick="window.location.href='absensi.html'">Absensi</button>
                 <button type="button" class="tab" onclick="window.location.href='materi.html'">Materi</button>
                 <button type="button" class="tab" onclick="window.location.href='kuis.html'">Kuis</button>
+                <button type="button" class="tab" onclick="window.location.href='pretest.html'">Pretest</button>
                 <button type="button" id="tabAdmin" class="tab active"
                     onclick="window.location.href='admin.html'">Admin</button>
             </div>
@@ -106,6 +115,29 @@
                     </button>
                 </div>
             </div>
+
+            <div class="materi-item mb-12" style="background: var(--primary-soft);">
+                <div class="materi-info">
+                    <h4>Kontrol Status Pretest</h4>
+                    <p>Status saat ini: <strong id="labelStatusPretest">Memuat...</strong></p>
+                    <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <label for="inputDurasiPretest" style="margin: 0; font-size: 10px;">Durasi (menit):</label>
+                        <input type="number" id="inputDurasiPretest" min=" 1" max="300" value="5"
+                            style="width: 90px; padding: 6px 8px; font-size: 18px;">
+                        <button type="button" id="btnSetDurasiPretest" class="btn-sm btn-primary"
+                            onclick="simpanDurasiPretest()">
+                            ✓ Set
+                        </button>
+                    </div>
+                </div>
+                <div class="materi-actions">
+                    <button type="button" id="btnTogglePretest" class="btn-sm btn-success"
+                        onclick="toggleStatusPretest()">
+                        🔓 Buka Pretest
+                    </button>
+                </div>
+            </div>
+
 
             <form onsubmit="kirimDokumenAdmin(event)">
                 <label for="docFolder">Nama Folder</label>

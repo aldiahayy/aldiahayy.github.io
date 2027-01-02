@@ -14,6 +14,13 @@
             const tema = localStorage.getItem("portal_theme") || "light";
             document.documentElement.setAttribute("data-theme", tema);
         })();
+        (function () {
+            if (localStorage.getItem("kuis_sesi_aktif")) {
+                window.location.replace("kuis.html");
+            } else if (localStorage.getItem("pretest_sesi_aktif")) {
+                window.location.replace("pretest.html");
+            }
+        })();
     </script>
 </head>
 
@@ -76,7 +83,7 @@
     <!-- Wadah Notifikasi Toast Pixel -->
     <div id="toastContainer" class="toast-container"></div>
 
-    <script src="app.js"></script>
+    <script src="js/config.js"></script>
     <script>
         // Jalankan saat halaman edit.html dibuka
         window.addEventListener("DOMContentLoaded", () => {

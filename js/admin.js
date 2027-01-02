@@ -1,5 +1,6 @@
 let statusAbsenSaatIni = "TUTUP";
 let statusKuisSaatIni = "TUTUP";
+let statusPretestSaatIni = "TUTUP";
 let daftarDokumenCache = [];
 let idDocYangAkanDihapus = null;
 
@@ -405,6 +406,91 @@ window.addEventListener("DOMContentLoaded", () => {
 
     muatStatusAbsen();
     muatStatusKuisAdmin();
+    muatStatusPretest();
     muatDaftarDokumen();
   }
 });
+
+async function muatStatusPretest() {
+  const label = document.getElementById("labelStatusPretest");
+  const btn = document.getElementById("btnTogglePretest");
+  const inputDurasi = document.getElementById("inputDurasiPretest");
+  if (!label || !btn) return;
+
+  try {
+    const res = await callApi("getStatusPretest");
+    if (res.sukses) {
+      statusPretestSaatIni = res.status;
+      if (inputDurasi && res.durasi) inputDurasi.value = res.durasi;
+      updateUISatusPretest();
+    }
+  } catch (err) {
+    label.textContent = "GAGAL MEMUAT";
+  }
+}
+
+function updateUISatusPretest() {
+  const label = document.getElementById("labelStatusPretest");
+  const btn = document.getElementById("btnTogglePretest");
+
+  if (statusPretestSaatIni === "BUKA") {
+    label.textContent = "DIBUKA 🔓";
+    btn.className = "btn-sm btn-danger";
+    btn.textContent = "🔒 TUTUP PRETEST";
+  } else {
+    label.textContent = "DITUTUP 🔒";
+    btn.className = "btn-sm btn-success";
+    btn.textContent = "🔓 BUKA PRETEST";
+  }
+}
+
+async function toggleStatusPretest() {
+  const statusBaru = statusPretestSaatIni === "BUKA" ? "TUTUP" : "BUKA";
+  const inputDurasi = document.getElementById("inputDurasiPretest");
+  const durasi = inputDurasi ? parseInt(inputDurasi.value, 10) || 5 : 5;
+  const btn = document.getElementById("btnTogglePretest");
+
+  btn.disabled = true;
+  btn.textContent = "Menyimpan...";
+
+  try {
+    const res = await callApi("setStatusPretest", { status: statusBaru, durasi: durasi });
+    if (res.sukses) {
+      statusPretestSaatIni = res.status;
+      showToast(true, `Pretest berhasil di-${statusBaru === "BUKA" ? "BUKA" : "TUTUP"}!`, "BERHASIL");
+    } else {
+      showToast(false, res.pesan || "Gagal mengubah status pretest.", "ERROR");
+    }
+  } catch (err) {
+    showToast(false, "Gagal mengubah status pretest: " + err.message, "ERROR");
+  } finally {
+    btn.disabled = false;
+    updateUISatusPretest();
+  }
+}
+
+async function simpanDurasiPretest() {
+  const durasi = parseInt(document.getElementById("inputDurasiPretest").value, 10) || 5;
+  const btn = document.getElementById("btnSetDurasiPretest");
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+  }
+
+  try {
+    const res = await callApi("setStatusPretest", { status: statusPretestSaatIni, durasi: durasi });
+    if (res.sukses) {
+      showToast(true, `Durasi pretest diatur menjadi ${res.durasi} menit.`, "TERSIMPAN");
+    } else {
+      showToast(false, res.pesan || "Gagal menyimpan durasi.", "GAGAL");
+    }
+  } catch (err) {
+    showToast(false, "Gagal menyimpan durasi: " + err.message, "ERROR");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "✓ Set";
+    }
+  }
+}

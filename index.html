@@ -9,6 +9,7 @@
     <link rel="prefetch" href="absensi.html">
     <link rel="prefetch" href="materi.html">
     <link rel="prefetch" href="kuis.html">
+    <link rel="prefetch" href="pretest.html">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -16,6 +17,13 @@
         (function () {
             const tema = localStorage.getItem("portal_theme") || "light";
             document.documentElement.setAttribute("data-theme", tema);
+        })();
+        (function () {
+            if (localStorage.getItem("kuis_sesi_aktif")) {
+                window.location.replace("kuis.html");
+            } else if (localStorage.getItem("pretest_sesi_aktif")) {
+                window.location.replace("pretest.html");
+            }
         })();
     </script>
 </head>
@@ -40,6 +48,7 @@
                 <button type="button" class="tab" onclick="window.location.href='absensi.html'">Absensi</button>
                 <button type="button" class="tab" onclick="window.location.href='materi.html'">Materi</button>
                 <button type="button" class="tab" onclick="window.location.href='kuis.html'">Kuis</button>
+                <button type="button" class="tab" onclick="window.location.href='pretest.html'">Pretest</button>
                 <button type="button" id="tabAdmin" class="tab hidden"
                     onclick="window.location.href='admin.html'">Admin</button>
             </div>
@@ -52,7 +61,8 @@
             <div style="font-size: 48px; margin-bottom: 14px;">🎓</div>
             <h2 style="margin-bottom: 12px;">Selamat Datang di Portal Java</h2>
             <p class="desc" style="max-width: 560px; margin: 0 auto 28px;">
-                Pusat absensi kehadiran, akses materi pembelajaran, dan pelaksanaan kuis dasar-dasar pemrograman Java.
+                Pusat absensi kehadiran, akses materi pembelajaran, pelaksanaan pretest, dan kuis dasar-dasar
+                pemrograman Java.
             </p>
 
             <div class="form-grid" style="gap: 16px; text-align: left;">
@@ -81,6 +91,15 @@
                     </div>
                     <button type="button" class="tab btn-cepat btn-dark"
                         onclick="window.location.href='kuis.html'">Mulai Kuis →</button>
+                </div>
+
+                <div class="materi-item" style="flex-direction: column; align-items: flex-start; gap: 12px;">
+                    <div class="materi-info">
+                        <h4>⏱️ Pretest Pemrograman</h4>
+                        <p>Kerjakan soal pretest isian singkat yang dinilai otomatis oleh AI.</p>
+                    </div>
+                    <button type="button" class="tab btn-cepat btn-danger"
+                        onclick="window.location.href='pretest.html'">Mulai Pretest →</button>
                 </div>
             </div>
         </section>

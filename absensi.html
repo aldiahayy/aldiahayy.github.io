@@ -14,6 +14,14 @@
             const tema = localStorage.getItem("portal_theme") || "light";
             document.documentElement.setAttribute("data-theme", tema);
         })();
+        
+        (function () {
+            if (localStorage.getItem("kuis_sesi_aktif")) {
+                window.location.replace("kuis.html");
+            } else if (localStorage.getItem("pretest_sesi_aktif")) {
+                window.location.replace("pretest.html");
+            }
+        })();
     </script>
 </head>
 
@@ -37,6 +45,7 @@
                 <button type="button" class="tab active" onclick="window.location.href='absensi.html'">Absensi</button>
                 <button type="button" class="tab" onclick="window.location.href='materi.html'">Materi</button>
                 <button type="button" class="tab" onclick="window.location.href='kuis.html'">Kuis</button>
+                <button type="button" class="tab" onclick="window.location.href='pretest.html'">Pretest</button>
                 <button type="button" id="tabAdmin" class="tab hidden"
                     onclick="window.location.href='admin.html'">Admin</button>
             </div>

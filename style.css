@@ -343,8 +343,8 @@ button:disabled {
 }
 
 .btn-danger {
-  background: var(--danger);
-  color: #fff;
+  background: var(--danger) !important;
+  color: #fff !important;
 }
 
 .btn-dark {
@@ -1157,4 +1157,36 @@ html.preload-hide-absen #tabAbsensi {
 .btn-cepat.btn-dark {
   background: #334155 !important;
   color: #ffffff !important;
+}
+
+.kuis-wrapper {
+  animation: fadeInPage 0.28s ease-out;
+}
+
+@keyframes fadeInPage {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kuis-wrapper {
+  animation: fadeInPage 0.25s ease-out;
+}
+
+@keyframes fadeInPage {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
