@@ -259,6 +259,19 @@
             muatSoalKuis();
         });
 
+        window.addEventListener("beforeunload", () => {
+            simpanSesiKuis();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") {
+                simpanSesiKuis();
+            } else if (document.visibilityState === "visible" && pesertaAktif && !document.getElementById("kuisLayout").classList.contains("hidden")) {
+                // Langsung cek sisa waktu begitu peserta kembali membuka tab/web
+                mulaiTimerKuis(pesertaAktif.nim, durasiKuisMenit);
+            }
+        });
+
         function escapeHtml(str) {
             return String(str)
                 .replace(/&/g, "&amp;")
@@ -378,7 +391,7 @@
                     return;
                 }
 
-                durasiKuisMenit = statusRes.durasi || 5;
+                durasiKuisMenit = Number(statusRes.durasi) > 0 ? Number(statusRes.durasi) : 5;
                 localStorage.setItem("cache_status_kuis", "BUKA");
                 localStorage.setItem("cache_durasi_kuis", String(durasiKuisMenit));
 
@@ -476,11 +489,13 @@
         function mulaiTimerKuis(nim, durasiMenit) {
             const keyWaktu = `kuis_end_${nim}`;
             const keyMulai = `kuis_start_${nim}`;
+            const durasiValid = Number(durasiMenit) > 0 ? Number(durasiMenit) : 5;
             let waktuSelesai = parseInt(localStorage.getItem(keyWaktu), 10);
 
+            // Jika belum ada waktu selesai atau tidak valid, buat baru sesuai durasi dari server
             if (!waktuSelesai || isNaN(waktuSelesai)) {
                 const sekarang = Date.now();
-                waktuSelesai = sekarang + durasiMenit * 60 * 1000;
+                waktuSelesai = sekarang + durasiValid * 60 * 1000;
                 localStorage.setItem(keyWaktu, String(waktuSelesai));
                 localStorage.setItem(keyMulai, String(sekarang));
             }
@@ -505,9 +520,13 @@
                 const detik = String(totalDetik % 60).padStart(2, "0");
                 badge.textContent = `⏱️ ${menit}:${detik}`;
 
-                if (totalDetik <= 300) {
+                // Ubah warna jadi merah saat sisa <= 20% atau <= 1 menit
+                if (totalDetik <= 60) {
                     badge.style.background = "var(--danger)";
                     badge.style.color = "#fff";
+                } else {
+                    badge.style.background = "var(--accent)";
+                    badge.style.color = "#111827";
                 }
             };
 
