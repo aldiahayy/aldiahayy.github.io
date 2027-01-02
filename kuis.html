@@ -260,7 +260,9 @@
         });
 
         window.addEventListener("beforeunload", () => {
-            simpanSesiKuis();
+            if (pesertaAktif && document.getElementById("kuisHasil").classList.contains("hidden")) {
+                simpanSesiKuis();
+            }
         });
 
         document.addEventListener("visibilitychange", () => {
@@ -461,10 +463,20 @@
                 loading.innerHTML = "⏳ Memuat soal kuis dari server...";
                 loading.classList.remove("hidden");
 
-                const soalRes = await callApi("getKuis");
+                // Ambil soal DAN status/durasi terbaru dari server secara bersamaan
+                const [soalRes, statusRes] = await Promise.all([
+                    callApi("getKuis"),
+                    callApi("getStatusKuis")
+                ]);
+
                 if (!soalRes.sukses || !soalRes.data || soalRes.data.length === 0) {
                     loading.innerHTML = "📭 Belum ada soal kuis yang diupload oleh Admin.";
                     return;
+                }
+
+                if (statusRes.sukses && Number(statusRes.durasi) > 0) {
+                    durasiKuisMenit = Number(statusRes.durasi);
+                    localStorage.setItem("cache_durasi_kuis", String(durasiKuisMenit));
                 }
 
                 daftarSoal = soalRes.data;
@@ -472,10 +484,15 @@
                 loading.classList.add("hidden");
                 layout.classList.remove("hidden");
 
+                // Hapus sisa timer lama agar pasti memakai durasi terbaru
+                localStorage.removeItem(`kuis_end_${pesertaAktif.nim}`);
+                localStorage.removeItem(`kuis_start_${pesertaAktif.nim}`);
+
                 renderNavigasiSoal();
                 tampilkanSoal(0);
                 simpanSesiKuis();
                 mulaiTimerKuis(pesertaAktif.nim, durasiKuisMenit);
+
                 btnKembali.className = "btn-sm btn-danger";
                 btnKembali.textContent = "✕ Keluar Kuis";
             } catch (err) {
@@ -607,6 +624,8 @@
         }
 
         async function selesaiKuis(otomatis = false) {
+            if (daftarSoal.length === 0) return;
+
             if (!otomatis) {
                 const terjawab = Object.keys(jawabanUser).length;
                 if (terjawab < daftarSoal.length) {
@@ -629,15 +648,14 @@
             btnKembali.className = "btn-sm btn-dark";
             btnKembali.textContent = "← Kembali";
             // Hitung lama pengerjaan sebelum menghapus sesi
-            let lamaPengerjaan = "-";
+            let lamaPengerjaan = `${String(durasiKuisMenit).padStart(2, "0")}:00`;
             if (pesertaAktif && pesertaAktif.nim) {
                 const waktuMulai = parseInt(localStorage.getItem(`kuis_start_${pesertaAktif.nim}`), 10);
                 if (waktuMulai && !isNaN(waktuMulai)) {
                     const totalDetik = Math.max(0, Math.floor((Date.now() - waktuMulai) / 1000));
                     const menit = String(Math.floor(totalDetik / 60)).padStart(2, "0");
                     const detik = String(totalDetik % 60).padStart(2, "0");
-                    lamaPengerjaan = `${menit}:${detik}`; // contoh hasil: "02:35"
-                    // atau kalau mau teks: `${Math.floor(totalDetik / 60)} menit ${totalDetik % 60} detik`
+                    lamaPengerjaan = `${menit}:${detik}`;
                 }
             }
 
@@ -688,6 +706,7 @@
                 total: daftarSoal.length,
                 review: dataReviewKuis
             }));
+            pesertaAktif = null;
         }
 
         function konfirmasiKeluarKuis() {
@@ -749,8 +768,18 @@
         }
 
         function kembaliKePortal() {
-            const halamanTerakhir = localStorage.getItem("halaman_terakhir") || "index.html";
-            window.location.href = halamanTerakhir;
+            pesertaAktif = null;
+            localStorage.removeItem(KEY_SESI);
+
+            // Ambil halaman terakhir yang tersimpan
+            let tujuan = localStorage.getItem("halaman_terakhir") || "index.html";
+
+            // Pengaman: kalau halaman_terakhir isinya kuis.html sendiri, baru jatuhkan ke index.html
+            if (tujuan.toLowerCase().includes("kuis")) {
+                tujuan = "index.html";
+            }
+
+            window.location.replace(tujuan);
         }
 
         function tampilkanReviewHasil() {
