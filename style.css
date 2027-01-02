@@ -88,7 +88,7 @@ body {
 }
 
 /* Tampilan Layar Kecil (HP / Tablet) */
-@media (max-width: 720px) {
+@media (max-width: 1320px) {
   .navbar-inner {
     padding: 10px 14px;
   }
@@ -789,7 +789,7 @@ textarea:focus {
 /* =========================================
    PERBAIKAN RESPONSIF HP (AGAR NAVBAR 1 BARIS)
    ========================================= */
-@media (max-width: 720px) {
+@media (max-width: 1320px) {
   .navbar-inner {
     padding: 10px 12px;
     gap: 8px;
